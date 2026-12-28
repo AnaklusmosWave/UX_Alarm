@@ -22,7 +22,8 @@ data class AlarmSettings(
     val defaultFadeInSeconds: Int = 0,
     val defaultVibrationPattern: VibrationPattern = VibrationPattern.NONE,
     val volumeButtonAction: VolumeButtonAction = VolumeButtonAction.SNOOZE,
-    val showUpcomingNotification: Boolean = true
+    val showUpcomingNotification: Boolean = true,
+    val swipeThresholdPercent: Int = 90
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -34,6 +35,7 @@ class SettingsDataStore(private val context: Context) {
         val DEFAULT_VIB_PATTERN = stringPreferencesKey("default_vibration_pattern")
         val VOLUME_BTN_ACTION = stringPreferencesKey("volume_button_action")
         val SHOW_UPCOMING_NOTIF = booleanPreferencesKey("show_upcoming_notification")
+        val SWIPE_THRESHOLD_PERCENT = intPreferencesKey("swipe_threshold_percent")
     }
 
     val settingsFlow: Flow<AlarmSettings> = context.alarmPrefsDataStore.data.map { prefs ->
@@ -46,7 +48,8 @@ class SettingsDataStore(private val context: Context) {
                 VibrationPattern.fromKey(it)
             } ?: VibrationPattern.NONE,
             volumeButtonAction = VolumeButtonAction.fromKey(prefs[Keys.VOLUME_BTN_ACTION]),
-            showUpcomingNotification = prefs[Keys.SHOW_UPCOMING_NOTIF] ?: true
+            showUpcomingNotification = prefs[Keys.SHOW_UPCOMING_NOTIF] ?: true,
+            swipeThresholdPercent = (prefs[Keys.SWIPE_THRESHOLD_PERCENT] ?: 90).coerceIn(30, 95)
         )
     }
 
@@ -76,5 +79,9 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setShowUpcomingNotification(value: Boolean) {
         context.alarmPrefsDataStore.edit { it[Keys.SHOW_UPCOMING_NOTIF] = value }
+    }
+
+    suspend fun setSwipeThresholdPercent(percent: Int) {
+        context.alarmPrefsDataStore.edit { it[Keys.SWIPE_THRESHOLD_PERCENT] = percent.coerceIn(30, 95) }
     }
 }

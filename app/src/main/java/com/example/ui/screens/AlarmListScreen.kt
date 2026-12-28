@@ -134,8 +134,6 @@ import com.example.ui.theme.TextSecondary
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
-private const val SWIPE_TOGGLE_DISTANCE_FRACTION = 0.90f
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmListScreen(
@@ -420,6 +418,7 @@ fun AlarmListScreen(
                             SwipeToToggleAlarmRow(
                                 enabled = alarm.enabled,
                                 inSelectionMode = inSelectionMode,
+                                thresholdFraction = settings.swipeThresholdPercent / 100f,
                                 onToggle = { targetEnabled -> onToggleAlarm(alarm, targetEnabled) }
                             ) {
                                 AlarmCardItem(
@@ -447,12 +446,14 @@ fun AlarmListScreen(
 private fun SwipeToToggleAlarmRow(
     enabled: Boolean,
     inSelectionMode: Boolean,
+    thresholdFraction: Float,
     onToggle: (Boolean) -> Unit,
     content: @Composable () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val currentEnabled by rememberUpdatedState(enabled)
+    val currentThreshold by rememberUpdatedState(thresholdFraction.coerceIn(0.3f, 0.95f))
     val currentOnToggle by rememberUpdatedState(onToggle)
 
     var cardWidthPx by remember { mutableFloatStateOf(0f) }
@@ -460,7 +461,7 @@ private fun SwipeToToggleAlarmRow(
 
     val isPastThreshold by remember {
         derivedStateOf {
-            cardWidthPx > 0f && abs(offsetX.value) >= cardWidthPx * SWIPE_TOGGLE_DISTANCE_FRACTION
+            cardWidthPx > 0f && abs(offsetX.value) >= cardWidthPx * currentThreshold
         }
     }
     val isTurningOn by remember { derivedStateOf { offsetX.value < -1f } }
@@ -578,7 +579,7 @@ private fun SwipeToToggleAlarmRow(
                     onDragStopped = {
                         // Pure distance threshold: velocity is intentionally ignored so short flicks never trigger early
                         val shouldToggle = cardWidthPx > 0f &&
-                            abs(offsetX.value) >= cardWidthPx * SWIPE_TOGGLE_DISTANCE_FRACTION
+                            abs(offsetX.value) >= cardWidthPx * currentThreshold
                         val targetEnabled = !currentEnabled
                         coroutineScope.launch {
                             if (shouldToggle) {

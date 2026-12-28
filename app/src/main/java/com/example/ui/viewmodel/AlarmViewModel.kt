@@ -482,6 +482,10 @@ class AlarmViewModel(
         viewModelScope.launch { repository.setShowUpcomingNotification(value) }
     }
 
+    fun setSwipeThresholdPercent(percent: Int) {
+        viewModelScope.launch { repository.setSwipeThresholdPercent(percent) }
+    }
+
     override fun onCleared() {
         previewPlayer.stop()
         VibrationHelper.stop(getApplication())

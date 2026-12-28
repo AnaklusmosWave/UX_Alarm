@@ -38,12 +38,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,10 +74,12 @@ import com.example.ui.theme.IndigoContainerMuted
 import com.example.ui.theme.IndigoLight
 import com.example.ui.theme.IndigoPrimary
 import com.example.ui.theme.ObsidianOutline
+import com.example.ui.theme.ObsidianTrackOff
 import com.example.ui.theme.SuccessTeal
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -86,7 +91,8 @@ fun SettingsScreen(
     onSetDefaultFadeIn: (Int) -> Unit,
     onSetDefaultVibration: (VibrationPattern) -> Unit,
     onSetVolumeButtonAction: (VolumeButtonAction) -> Unit,
-    onSetShowUpcomingNotif: (Boolean) -> Unit
+    onSetShowUpcomingNotif: (Boolean) -> Unit,
+    onSetSwipeThresholdPercent: (Int) -> Unit
 ) {
     BackHandler { onBack() }
 
@@ -317,6 +323,63 @@ fun SettingsScreen(
                             )
                         }
                     }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = ObsidianOutline
+                    )
+
+                    var swipeSliderValue by remember(settings.swipeThresholdPercent) {
+                        mutableFloatStateOf(settings.swipeThresholdPercent.toFloat())
+                    }
+                    val displayPercent = swipeSliderValue.roundToInt()
+                    val remainingPercent = 100 - displayPercent
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_swipe_threshold_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "${displayPercent}%",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = IndigoLight
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.settings_swipe_threshold_desc,
+                            displayPercent,
+                            remainingPercent
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Slider(
+                        value = swipeSliderValue,
+                        onValueChange = { swipeSliderValue = it },
+                        onValueChangeFinished = {
+                            onSetSwipeThresholdPercent(swipeSliderValue.roundToInt())
+                        },
+                        valueRange = 30f..95f,
+                        steps = 12,
+                        colors = SliderDefaults.colors(
+                            thumbColor = TextPrimary,
+                            activeTrackColor = IndigoPrimary,
+                            inactiveTrackColor = ObsidianTrackOff,
+                            activeTickColor = IndigoLight.copy(alpha = 0.55f),
+                            inactiveTickColor = TextMuted.copy(alpha = 0.35f)
+                        ),
+                        modifier = Modifier.testTag("settings_swipe_threshold_slider")
+                    )
                 }
 
                 // Notifications & Reliability section

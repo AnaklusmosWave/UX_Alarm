@@ -116,4 +116,8 @@ class AlarmRepository(
         settingsDataStore.setShowUpcomingNotification(value)
         syncUpcomingNotification()
     }
+
+    suspend fun setSwipeThresholdPercent(percent: Int) {
+        settingsDataStore.setSwipeThresholdPercent(percent)
+    }
 }

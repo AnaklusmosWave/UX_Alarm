@@ -89,6 +89,8 @@
     <string name="volume_action_snooze">貪睡</string>
     <string name="volume_action_dismiss">關閉鬧鐘</string>
     <string name="volume_action_volume">調整音量</string>
+    <string name="settings_swipe_threshold_title">滑動開關觸發距離</string>
+    <string name="settings_swipe_threshold_desc">滑過卡片寬度 %1$d%%（剩餘約 %2$d%% 重疊）時觸發</string>
 
     <string name="settings_section_reliability">通知與可靠性</string>
     <string name="settings_upcoming_notif">顯示即將響鈴通知</string>

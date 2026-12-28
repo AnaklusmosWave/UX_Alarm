@@ -248,7 +248,8 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onSetDefaultFadeIn = { viewModel.setDefaultFadeInSeconds(it) },
                 onSetDefaultVibration = { viewModel.setDefaultVibrationPattern(it) },
                 onSetVolumeButtonAction = { viewModel.setVolumeButtonAction(it) },
-                onSetShowUpcomingNotif = { viewModel.setShowUpcomingNotification(it) }
+                onSetShowUpcomingNotif = { viewModel.setShowUpcomingNotification(it) },
+                onSetSwipeThresholdPercent = { viewModel.setSwipeThresholdPercent(it) }
             )
         }
     }
