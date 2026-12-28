@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -19,6 +20,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,17 +69,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -85,9 +89,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -123,6 +131,10 @@ import com.example.ui.theme.TextDimDisabled
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlin.math.abs
+import kotlinx.coroutines.launch
+
+private const val SWIPE_TOGGLE_DISTANCE_FRACTION = 0.90f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -405,105 +417,10 @@ fun AlarmListScreen(
                     } else {
                         items(items = alarms, key = { it.id }) { alarm ->
                             val isSelected = alarm.id in selectedIds
-                            val currentAlarm by rememberUpdatedState(alarm)
-                            val dismissState = rememberSwipeToDismissBoxState(
-                                positionalThreshold = { totalDistance -> totalDistance * 0.9f }
-                            )
-
-                            LaunchedEffect(dismissState.currentValue, inSelectionMode) {
-                                if (!inSelectionMode) {
-                                    when (dismissState.currentValue) {
-                                        SwipeToDismissBoxValue.StartToEnd -> {
-                                            if (currentAlarm.enabled) {
-                                                onToggleAlarm(currentAlarm, false)
-                                            }
-                                            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-                                        }
-                                        SwipeToDismissBoxValue.EndToStart -> {
-                                            if (!currentAlarm.enabled) {
-                                                onToggleAlarm(currentAlarm, true)
-                                            }
-                                            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-                                        }
-                                        SwipeToDismissBoxValue.Settled -> Unit
-                                    }
-                                }
-                            }
-
-                            SwipeToDismissBox(
-                                state = dismissState,
-                                enableDismissFromStartToEnd = !inSelectionMode && alarm.enabled,
-                                enableDismissFromEndToStart = !inSelectionMode && !alarm.enabled,
-                                backgroundContent = {
-                                    val direction = dismissState.dismissDirection
-                                    val isTurningOn = direction == SwipeToDismissBoxValue.EndToStart
-                                    val isTurningOff = direction == SwipeToDismissBoxValue.StartToEnd
-
-                                    val bgColor by animateColorAsState(
-                                        targetValue = when {
-                                            isTurningOn -> IndigoContainer
-                                            isTurningOff -> ObsidianElevated
-                                            else -> Color.Transparent
-                                        },
-                                        label = "swipe_bg"
-                                    )
-
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(RoundedCornerShape(26.dp))
-                                            .background(bgColor)
-                                            .border(
-                                                width = if (isTurningOn || isTurningOff) 1.dp else 0.dp,
-                                                color = when {
-                                                    isTurningOn -> IndigoPrimary.copy(alpha = 0.6f)
-                                                    isTurningOff -> ObsidianOutline
-                                                    else -> Color.Transparent
-                                                },
-                                                shape = RoundedCornerShape(26.dp)
-                                            )
-                                            .padding(horizontal = 24.dp),
-                                        contentAlignment = if (isTurningOn) Alignment.CenterEnd else Alignment.CenterStart
-                                    ) {
-                                        if (isTurningOn) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Text(
-                                                    text = "開啟鬧鐘",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = IndigoLight
-                                                )
-                                                Icon(
-                                                    imageVector = Icons.Outlined.AlarmOn,
-                                                    contentDescription = "開啟鬧鐘",
-                                                    tint = IndigoLight,
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                            }
-                                        } else if (isTurningOff) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.AlarmOff,
-                                                    contentDescription = "關閉鬧鐘",
-                                                    tint = TextSecondary,
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                                Text(
-                                                    text = "關閉鬧鐘",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = TextSecondary
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                            SwipeToToggleAlarmRow(
+                                enabled = alarm.enabled,
+                                inSelectionMode = inSelectionMode,
+                                onToggle = { targetEnabled -> onToggleAlarm(alarm, targetEnabled) }
                             ) {
                                 AlarmCardItem(
                                     alarm = alarm,
@@ -522,6 +439,163 @@ fun AlarmListScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SwipeToToggleAlarmRow(
+    enabled: Boolean,
+    inSelectionMode: Boolean,
+    onToggle: (Boolean) -> Unit,
+    content: @Composable () -> Unit
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val currentEnabled by rememberUpdatedState(enabled)
+    val currentOnToggle by rememberUpdatedState(onToggle)
+
+    var cardWidthPx by remember { mutableFloatStateOf(0f) }
+    val offsetX = remember { Animatable(0f) }
+
+    val isPastThreshold by remember {
+        derivedStateOf {
+            cardWidthPx > 0f && abs(offsetX.value) >= cardWidthPx * SWIPE_TOGGLE_DISTANCE_FRACTION
+        }
+    }
+    val isTurningOn by remember { derivedStateOf { offsetX.value < -1f } }
+    val isTurningOff by remember { derivedStateOf { offsetX.value > 1f } }
+
+    LaunchedEffect(isPastThreshold) {
+        if (isPastThreshold) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+
+    LaunchedEffect(inSelectionMode) {
+        if (inSelectionMode && offsetX.value != 0f) {
+            offsetX.snapTo(0f)
+        }
+    }
+
+    val bgColor by animateColorAsState(
+        targetValue = when {
+            isTurningOn && isPastThreshold -> IndigoPrimary.copy(alpha = 0.55f)
+            isTurningOn -> IndigoContainer
+            isTurningOff && isPastThreshold -> ObsidianOutline.copy(alpha = 0.9f)
+            isTurningOff -> ObsidianElevated
+            else -> Color.Transparent
+        },
+        label = "swipe_bg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isTurningOn && isPastThreshold -> IndigoLight
+            isTurningOn -> IndigoPrimary.copy(alpha = 0.6f)
+            isTurningOff && isPastThreshold -> TextSecondary
+            isTurningOff -> ObsidianOutline
+            else -> Color.Transparent
+        },
+        label = "swipe_border"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onSizeChanged { cardWidthPx = it.width.toFloat() }
+    ) {
+        // Revealed background action card
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(RoundedCornerShape(26.dp))
+                .background(bgColor)
+                .border(
+                    width = if (isTurningOn || isTurningOff) 1.dp else 0.dp,
+                    color = borderColor,
+                    shape = RoundedCornerShape(26.dp)
+                )
+                .padding(horizontal = 24.dp),
+            contentAlignment = if (isTurningOn) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            if (isTurningOn) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "開啟鬧鐘",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isPastThreshold) TextPrimary else IndigoLight
+                    )
+                    Icon(
+                        imageVector = Icons.Outlined.AlarmOn,
+                        contentDescription = "開啟鬧鐘",
+                        tint = if (isPastThreshold) TextPrimary else IndigoLight,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            } else if (isTurningOff) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AlarmOff,
+                        contentDescription = "關閉鬧鐘",
+                        tint = if (isPastThreshold) TextPrimary else TextSecondary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text = "關閉鬧鐘",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isPastThreshold) TextPrimary else TextSecondary
+                    )
+                }
+            }
+        }
+
+        // Foreground sliding card with opaque backing so revealed text never bleeds through
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationX = offsetX.value }
+                .background(AmoledBlack, RoundedCornerShape(26.dp))
+                .draggable(
+                    enabled = !inSelectionMode,
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { delta ->
+                        val maxDrag = cardWidthPx
+                        if (maxDrag > 0f) {
+                            val minOffset = if (currentEnabled) 0f else -maxDrag
+                            val maxOffset = if (currentEnabled) maxDrag else 0f
+                            val next = (offsetX.value + delta).coerceIn(minOffset, maxOffset)
+                            coroutineScope.launch { offsetX.snapTo(next) }
+                        }
+                    },
+                    onDragStopped = {
+                        // Pure distance threshold: velocity is intentionally ignored so short flicks never trigger early
+                        val shouldToggle = cardWidthPx > 0f &&
+                            abs(offsetX.value) >= cardWidthPx * SWIPE_TOGGLE_DISTANCE_FRACTION
+                        val targetEnabled = !currentEnabled
+                        coroutineScope.launch {
+                            if (shouldToggle) {
+                                currentOnToggle(targetEnabled)
+                            }
+                            offsetX.animateTo(
+                                targetValue = 0f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                )
+                            )
+                        }
+                    }
+                )
+        ) {
+            content()
         }
     }
 }
