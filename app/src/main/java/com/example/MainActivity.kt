@@ -1,0 +1,227 @@
+package com.example
+
+import android.graphics.Color as AndroidColor
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.example.ui.screens.AlarmEditorScreen
+import com.example.ui.screens.AlarmListScreen
+import com.example.ui.screens.RingtonePickerScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.AmoledAlarmTheme
+import com.example.ui.viewmodel.AlarmViewModel
+import com.example.ui.viewmodel.UiEvent
+
+private object AlarmRoutes {
+    const val ALARM_LIST = "alarm_list"
+    const val ALARM_EDITOR = "alarm_editor"
+    const val RINGTONE_PICKER = "ringtone_picker"
+    const val SETTINGS = "settings"
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
+
+        val app = application as AlarmApplication
+        val factory = AlarmViewModel.Factory(
+            application = app,
+            repository = app.container.alarmRepository,
+            previewPlayer = app.container.previewPlayer
+        )
+
+        setContent {
+            AmoledAlarmTheme {
+                val vm: AlarmViewModel = viewModel(factory = factory)
+                AlarmAppNavHost(viewModel = vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
+    val navController = rememberNavController()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val alarms by viewModel.alarms.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val nowMillis by viewModel.nowMillis.collectAsStateWithLifecycle()
+    val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val customRingtones by viewModel.customRingtones.collectAsStateWithLifecycle()
+    val systemRingtones by viewModel.systemRingtones.collectAsStateWithLifecycle()
+    val previewingUri by viewModel.previewingUri.collectAsStateWithLifecycle()
+    val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is UiEvent.ShowMessage -> {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(
+                        message = event.message,
+                        duration = SnackbarDuration.Short
+                    )
+                }
+                is UiEvent.ShowUndoDelete -> {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = event.message,
+                        actionLabel = "復原",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.undoDelete(event.alarm)
+                    }
+                }
+            }
+        }
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = AlarmRoutes.ALARM_LIST,
+        enterTransition = {
+            fadeIn(tween(220)) + slideIntoContainer(
+                AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = tween(260)
+            )
+        },
+        exitTransition = { fadeOut(tween(180)) },
+        popEnterTransition = { fadeIn(tween(200)) },
+        popExitTransition = {
+            fadeOut(tween(180)) + slideOutOfContainer(
+                AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = tween(240)
+            )
+        }
+    ) {
+        composable(AlarmRoutes.ALARM_LIST) {
+            AlarmListScreen(
+                alarms = alarms,
+                settings = settings,
+                nowMillis = nowMillis,
+                selectedIds = selectedIds,
+                snackbarHostState = snackbarHostState,
+                onAddClick = {
+                    viewModel.startNewAlarmDraft()
+                    navController.navigate(AlarmRoutes.ALARM_EDITOR)
+                },
+                onSettingsClick = {
+                    navController.navigate(AlarmRoutes.SETTINGS)
+                },
+                onAlarmClick = { alarm ->
+                    viewModel.startEditAlarmDraft(alarm)
+                    navController.navigate(AlarmRoutes.ALARM_EDITOR)
+                },
+                onToggleAlarm = { alarm, enabled ->
+                    viewModel.toggleAlarm(alarm, enabled)
+                },
+                onDeleteAlarm = { alarm ->
+                    viewModel.deleteAlarmWithUndo(alarm)
+                },
+                onToggleSelection = { viewModel.toggleSelection(it) },
+                onSelectAll = { viewModel.selectAllAlarms() },
+                onClearSelection = { viewModel.clearSelection() },
+                onDeleteSelected = { viewModel.deleteSelectedAlarms() },
+                onQuickPreset = { hour, minute, mask, label ->
+                    viewModel.addQuickPreset(hour, minute, mask, label)
+                }
+            )
+        }
+
+        composable(AlarmRoutes.ALARM_EDITOR) {
+            AlarmEditorScreen(
+                draft = draft,
+                settings = settings,
+                isPreviewing = previewingUri == draft.ringtoneUri && previewingUri != null,
+                onBack = {
+                    viewModel.stopPreview()
+                    navController.popBackStack()
+                },
+                onSave = {
+                    viewModel.saveDraft {
+                        navController.popBackStack()
+                    }
+                },
+                onDelete = {
+                    viewModel.deleteDraftAlarm {
+                        navController.popBackStack()
+                    }
+                },
+                onOpenRingtonePicker = {
+                    viewModel.stopPreview()
+                    viewModel.refreshSystemRingtones()
+                    navController.navigate(AlarmRoutes.RINGTONE_PICKER)
+                },
+                onTogglePreview = {
+                    viewModel.togglePreview(draft.ringtoneUri, draft.volume)
+                },
+                onTimeChange = { h, m -> viewModel.updateDraftTime(h, m) },
+                onToggleDay = { viewModel.toggleDraftDay(it) },
+                onSetRepeatMask = { viewModel.setDraftRepeatMask(it) },
+                onLabelChange = { viewModel.updateDraftLabel(it) },
+                onVolumeChange = { viewModel.updateDraftVolume(it) },
+                onFadeInChange = { viewModel.updateDraftFadeIn(it) },
+                onVibrationEnabledChange = { viewModel.updateDraftVibrationEnabled(it) },
+                onVibrationPatternChange = { viewModel.updateDraftVibrationPattern(it) },
+                onSnoozeEnabledChange = { viewModel.updateDraftSnoozeEnabled(it) },
+                onSnoozeDurationChange = { viewModel.updateDraftSnoozeDuration(it) },
+                onSnoozeMaxCountChange = { viewModel.updateDraftSnoozeMaxCount(it) }
+            )
+        }
+
+        composable(AlarmRoutes.RINGTONE_PICKER) {
+            RingtonePickerScreen(
+                selectedUri = draft.ringtoneUri,
+                customRingtones = customRingtones,
+                systemRingtones = systemRingtones,
+                previewingUri = previewingUri,
+                onBack = { navController.popBackStack() },
+                onSelectRingtone = { uri, title, source ->
+                    viewModel.updateDraftRingtone(uri, title, source)
+                },
+                onImportAudioUri = { viewModel.importCustomRingtone(it) },
+                onDeleteCustomRingtone = { viewModel.deleteCustomRingtone(it) },
+                onTogglePreview = { viewModel.togglePreview(it, draft.volume) },
+                onStopPreview = { viewModel.stopPreview() }
+            )
+        }
+
+        composable(AlarmRoutes.SETTINGS) {
+            SettingsScreen(
+                settings = settings,
+                onBack = { navController.popBackStack() },
+                onSetUse24Hour = { viewModel.setUse24HourFormat(it) },
+                onSetWeekStartsMonday = { viewModel.setWeekStartsOnMonday(it) },
+                onSetDefaultSnooze = { viewModel.setDefaultSnoozeMinutes(it) },
+                onSetDefaultFadeIn = { viewModel.setDefaultFadeInSeconds(it) },
+                onSetDefaultVibration = { viewModel.setDefaultVibrationPattern(it) },
+                onSetVolumeButtonAction = { viewModel.setVolumeButtonAction(it) },
+                onSetShowUpcomingNotif = { viewModel.setShowUpcomingNotification(it) }
+            )
+        }
+    }
+}

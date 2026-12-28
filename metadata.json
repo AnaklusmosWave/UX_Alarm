@@ -1,0 +1,6 @@
+{
+  "name": "鬧鐘",
+  "description": "極簡純黑 AMOLED 風格鬧鐘應用，支援自訂鈴聲、音量漸強、貪睡間隔與多種震動模式。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

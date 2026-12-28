@@ -1,0 +1,121 @@
+<resources>
+    <string name="app_name">鬧鐘</string>
+    <string name="cd_settings">設定</string>
+    <string name="cd_add_alarm">新增鬧鐘</string>
+    <string name="cd_back">返回</string>
+    <string name="cd_delete_alarm">刪除鬧鐘</string>
+    <string name="cd_play_preview">試聽鈴聲</string>
+    <string name="cd_stop_preview">停止試聽</string>
+    <string name="cd_alarm_switch">切換鬧鐘開關</string>
+    <string name="cd_clear_selection">取消選取</string>
+    <string name="cd_select_all">全選</string>
+
+    <string name="countdown_all_off">所有鬧鐘已關閉</string>
+    <string name="countdown_no_alarms">尚未設定鬧鐘</string>
+    <string name="countdown_less_than_min">即將響鈴</string>
+    <string name="countdown_prefix">將於 </string>
+    <string name="countdown_suffix">後響鈴</string>
+    <string name="empty_alarms_hint">點擊右下角的 ＋ 按鈕新增第一個鬧鐘，或先套用下方常用時間。</string>
+    <string name="quick_preset_morning">07:00 起床</string>
+    <string name="quick_preset_workday">08:00 上班</string>
+
+    <string name="repeat_once">僅一次</string>
+    <string name="repeat_every_day">每天</string>
+    <string name="repeat_weekdays">工作日</string>
+    <string name="repeat_weekends">週末</string>
+    <string name="repeat_section">重複</string>
+
+    <string name="editor_title_new">新增鬧鐘</string>
+    <string name="editor_title_edit">編輯鬧鐘</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">儲存</string>
+    <string name="action_delete">刪除</string>
+    <string name="action_undo">復原</string>
+    <string name="action_preview_alarm">試聽預覽</string>
+    <string name="action_stop_preview">停止預覽</string>
+    <string name="action_delete_this_alarm">刪除此鬧鐘</string>
+
+    <string name="field_label">標籤</string>
+    <string name="field_label_hint">例如：起床、晨跑、開會</string>
+    <string name="field_ringtone">鈴聲</string>
+    <string name="field_vibration">震動</string>
+    <string name="field_volume">音量</string>
+    <string name="field_fade_in">漸強音量</string>
+    <string name="field_snooze">貪睡</string>
+    <string name="field_snooze_duration">間隔時間</string>
+    <string name="field_snooze_limit">最大次數</string>
+
+    <string name="fade_off">關閉</string>
+    <string name="fade_15s">15 秒</string>
+    <string name="fade_30s">30 秒</string>
+    <string name="fade_60s">60 秒</string>
+
+    <string name="vib_none">無震動</string>
+    <string name="vib_standard">標準</string>
+    <string name="vib_pulse">心跳</string>
+    <string name="vib_escalating">漸強</string>
+    <string name="vib_gentle">輕柔</string>
+
+    <string name="snooze_5m">5 分鐘</string>
+    <string name="snooze_10m">10 分鐘</string>
+    <string name="snooze_15m">15 分鐘</string>
+    <string name="snooze_30m">30 分鐘</string>
+    <string name="snooze_count_3">3 次</string>
+    <string name="snooze_count_5">5 次</string>
+    <string name="snooze_count_unlimited">無限次</string>
+
+    <string name="ringtone_title">選擇鈴聲</string>
+    <string name="ringtone_section_custom">我的自訂鈴聲</string>
+    <string name="ringtone_section_system">系統內建鈴聲</string>
+    <string name="ringtone_import_btn">匯入本機音訊檔案</string>
+    <string name="ringtone_custom_empty">尚未匯入音訊檔案，支援 MP3、M4A、WAV、OGG 等格式。</string>
+    <string name="ringtone_default_name">預設鬧鐘鈴聲</string>
+    <string name="ringtone_import_error">無法匯入此音訊檔案，請改選其他檔案。</string>
+    <string name="ringtone_import_success">已匯入自訂鈴聲</string>
+
+    <string name="settings_title">設定</string>
+    <string name="settings_section_display">顯示設定</string>
+    <string name="settings_24h_title">24 小時制</string>
+    <string name="settings_24h_desc">以 00:00 – 23:59 格式顯示時間</string>
+    <string name="settings_week_start">每週起始日</string>
+    <string name="settings_week_sun">週日</string>
+    <string name="settings_week_mon">週一</string>
+
+    <string name="settings_section_defaults">預設鬧鐘行為</string>
+    <string name="settings_default_snooze">預設貪睡間隔</string>
+    <string name="settings_default_fade_in">預設漸強音量</string>
+    <string name="settings_default_vibration">預設震動模式</string>
+    <string name="settings_volume_buttons">響鈴時音量鍵功能</string>
+    <string name="volume_action_snooze">貪睡</string>
+    <string name="volume_action_dismiss">關閉鬧鐘</string>
+    <string name="volume_action_volume">調整音量</string>
+
+    <string name="settings_section_reliability">通知與可靠性</string>
+    <string name="settings_upcoming_notif">顯示即將響鈴通知</string>
+    <string name="settings_upcoming_notif_desc">在狀態列通知欄顯示下一個鬧鐘時間</string>
+    <string name="settings_exact_alarm_ok">精準鬧鐘權限已開啟</string>
+    <string name="settings_exact_alarm_needed">需要開啟精準鬧鐘權限以確保準時響鈴</string>
+    <string name="settings_open_system_settings">前往開啟</string>
+    <string name="settings_preview_ring_screen">預覽響鈴畫面</string>
+    <string name="settings_preview_ring_desc">立即測試全螢幕響鈴介面、鈴聲漸強與震動效果</string>
+
+    <string name="ring_dismiss_slide">滑動關閉鬧鐘</string>
+    <string name="ring_snooze_button">貪睡 %1$d 分鐘</string>
+    <string name="ring_default_label">鬧鐘</string>
+    <string name="ring_snoozed_toast">已貪睡 %1$d 分鐘</string>
+    <string name="ring_alarm_deleted">已刪除鬧鐘</string>
+    <string name="ring_selected_count">已選取 %1$d 個</string>
+
+    <string name="notif_channel_alarm">鬧鐘響鈴</string>
+    <string name="notif_channel_alarm_desc">鬧鐘響起時的全螢幕與音效通知</string>
+    <string name="notif_channel_upcoming">即將響鈴提醒</string>
+    <string name="notif_channel_upcoming_desc">顯示下一個即將響鈴的鬧鐘</string>
+    <string name="notif_action_dismiss">關閉</string>
+    <string name="notif_action_snooze">貪睡</string>
+    <string name="notif_upcoming_title">即將響鈴</string>
+
+    <string name="am_label">上午</string>
+    <string name="pm_label">下午</string>
+    <string name="perm_notif_banner">尚未允許通知權限，建議開啟以確保鬧鐘提醒正常顯示。</string>
+    <string name="perm_grant_action">開啟通知</string>
+</resources>

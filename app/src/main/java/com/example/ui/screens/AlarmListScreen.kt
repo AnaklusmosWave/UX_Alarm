@@ -1,0 +1,732 @@
+package com.example.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.example.R
+import com.example.alarm.AlarmTimeCalculator
+import com.example.data.AlarmEntity
+import com.example.data.AlarmSettings
+import com.example.ui.components.AlarmCardWeekdayBadges
+import com.example.ui.components.AlarmSwitch
+import com.example.ui.theme.AmoledBlack
+import com.example.ui.theme.ErrorContainer
+import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.IndigoContainer
+import com.example.ui.theme.IndigoContainerMuted
+import com.example.ui.theme.IndigoGlow
+import com.example.ui.theme.IndigoLight
+import com.example.ui.theme.IndigoPrimary
+import com.example.ui.theme.ObsidianCard
+import com.example.ui.theme.ObsidianElevated
+import com.example.ui.theme.ObsidianOutline
+import com.example.ui.theme.OutfitFontFamily
+import com.example.ui.theme.TextDimDisabled
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AlarmListScreen(
+    alarms: List<AlarmEntity>,
+    settings: AlarmSettings,
+    nowMillis: Long,
+    selectedIds: Set<Int>,
+    snackbarHostState: SnackbarHostState,
+    onAddClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onAlarmClick: (AlarmEntity) -> Unit,
+    onToggleAlarm: (AlarmEntity, Boolean) -> Unit,
+    onDeleteAlarm: (AlarmEntity) -> Unit,
+    onToggleSelection: (Int) -> Unit,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onDeleteSelected: () -> Unit,
+    onQuickPreset: (hour: Int, minute: Int, repeatMask: Int, label: String) -> Unit
+) {
+    val context = LocalContext.current
+    val inSelectionMode = selectedIds.isNotEmpty()
+
+    BackHandler(enabled = inSelectionMode) {
+        onClearSelection()
+    }
+
+    var hasNotifPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else true
+        )
+    }
+
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotifPermission = granted
+    }
+
+    val nextAlarmPair = remember(alarms, nowMillis) {
+        AlarmTimeCalculator.findNextEnabledAlarm(alarms, nowMillis)
+    }
+
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AmoledBlack),
+        containerColor = AmoledBlack,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = 84.dp)
+            )
+        },
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = !inSelectionMode,
+                enter = fadeIn(spring()),
+                exit = fadeOut(spring())
+            ) {
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    shape = CircleShape,
+                    containerColor = IndigoPrimary,
+                    contentColor = Color.White,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 8.dp,
+                        pressedElevation = 12.dp
+                    ),
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(end = 6.dp, bottom = 10.dp)
+                        .size(62.dp)
+                        .testTag("add_alarm_fab")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.cd_add_alarm),
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+        }
+    ) { _ ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    // Subtle ambient indigo glow centered behind countdown hero
+                    val radius = size.minDimension * 0.72f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                if (nextAlarmPair != null) IndigoGlow.copy(alpha = 0.16f)
+                                else Color.Transparent,
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.16f),
+                            radius = radius
+                        ),
+                        radius = radius,
+                        center = Offset(size.width * 0.5f, size.height * 0.16f)
+                    )
+                },
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 600.dp)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+            ) {
+                // Top Header — gear icon pinned top-right (or multi-select bar)
+                AnimatedContent(
+                    targetState = inSelectionMode,
+                    label = "header_mode"
+                ) { selecting ->
+                    if (selecting) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = onClearSelection,
+                                modifier = Modifier.testTag("clear_selection_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.cd_clear_selection),
+                                    tint = TextPrimary
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.ring_selected_count, selectedIds.size),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = onSelectAll,
+                                modifier = Modifier.testTag("select_all_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SelectAll,
+                                    contentDescription = stringResource(R.string.cd_select_all),
+                                    tint = IndigoLight
+                                )
+                            }
+                            IconButton(
+                                onClick = onDeleteSelected,
+                                modifier = Modifier.testTag("delete_selected_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = stringResource(R.string.action_delete),
+                                    tint = ErrorRed
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 22.dp, end = 10.dp, top = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextSecondary,
+                                fontWeight = FontWeight.Medium
+                            )
+                            IconButton(
+                                onClick = onSettingsClick,
+                                modifier = Modifier.testTag("settings_gear_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = stringResource(R.string.cd_settings),
+                                    tint = TextPrimary,
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Scrollable Content: Countdown Hero + Optional Permission Banner + Alarm Cards
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 12.dp,
+                        bottom = 116.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Centered Hero Countdown inspired by One UI reference
+                    item(key = "hero_countdown") {
+                        CountdownHero(
+                            alarmsEmpty = alarms.isEmpty(),
+                            nextAlarmPair = nextAlarmPair,
+                            nowMillis = nowMillis,
+                            use24Hour = settings.use24HourFormat
+                        )
+                    }
+
+                    // Graceful Android 13+ notification permission prompt card
+                    if (!hasNotifPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        item(key = "notif_banner") {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = IndigoContainerMuted,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, IndigoPrimary.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.NotificationsActive,
+                                        contentDescription = null,
+                                        tint = IndigoLight,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.perm_notif_banner),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextSecondary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        },
+                                        modifier = Modifier.testTag("grant_notif_permission_btn")
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.perm_grant_action),
+                                            color = IndigoLight,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (alarms.isEmpty()) {
+                        item(key = "empty_state") {
+                            EmptyAlarmsCard(onQuickPreset = onQuickPreset)
+                        }
+                    } else {
+                        items(items = alarms, key = { it.id }) { alarm ->
+                            val isSelected = alarm.id in selectedIds
+                            val dismissState = rememberSwipeToDismissBoxState()
+
+                            LaunchedEffect(dismissState.currentValue) {
+                                if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart && !inSelectionMode) {
+                                    onDeleteAlarm(alarm)
+                                    dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                                }
+                            }
+
+                            SwipeToDismissBox(
+                                state = dismissState,
+                                enableDismissFromStartToEnd = false,
+                                enableDismissFromEndToStart = !inSelectionMode,
+                                backgroundContent = {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(26.dp))
+                                            .background(ErrorContainer)
+                                            .padding(end = 24.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = stringResource(R.string.cd_delete_alarm),
+                                            tint = ErrorRed,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                }
+                            ) {
+                                AlarmCardItem(
+                                    alarm = alarm,
+                                    settings = settings,
+                                    inSelectionMode = inSelectionMode,
+                                    isSelected = isSelected,
+                                    onClick = {
+                                        if (inSelectionMode) onToggleSelection(alarm.id)
+                                        else onAlarmClick(alarm)
+                                    },
+                                    onLongClick = { onToggleSelection(alarm.id) },
+                                    onToggle = { enabled -> onToggleAlarm(alarm, enabled) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CountdownHero(
+    alarmsEmpty: Boolean,
+    nextAlarmPair: Pair<AlarmEntity, Long>?,
+    nowMillis: Long,
+    use24Hour: Boolean
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 28.dp, bottom = 26.dp, start = 12.dp, end = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (nextAlarmPair == null) {
+            Text(
+                text = if (alarmsEmpty) stringResource(R.string.countdown_no_alarms)
+                else stringResource(R.string.countdown_all_off),
+                style = MaterialTheme.typography.headlineLarge,
+                color = TextMuted,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = " ",
+                style = MaterialTheme.typography.bodyLarge
+            )
+        } else {
+            val (alarm, triggerMillis) = nextAlarmPair
+            val remaining = AlarmTimeCalculator.formatCountdownParts(triggerMillis, nowMillis)
+            val subtitle = AlarmTimeCalculator.formatDateTimeSubtitle(triggerMillis, use24Hour)
+            val isSoon = remaining == "即將響鈴"
+
+            Text(
+                text = if (isSoon) remaining else "將於 $remaining",
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 30.sp,
+                    lineHeight = 38.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = TextPrimary,
+                textAlign = TextAlign.Center
+            )
+            if (!isSoon) {
+                Text(
+                    text = stringResource(R.string.countdown_suffix),
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 30.sp,
+                        lineHeight = 38.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            val labelSuffix = alarm.label.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+            Text(
+                text = "$subtitle$labelSuffix",
+                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                color = IndigoLight.copy(alpha = 0.88f),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AlarmCardItem(
+    alarm: AlarmEntity,
+    settings: AlarmSettings,
+    inSelectionMode: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onToggle: (Boolean) -> Unit
+) {
+    val active = alarm.enabled
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            isSelected -> IndigoContainer.copy(alpha = 0.7f)
+            active -> ObsidianCard
+            else -> ObsidianCard.copy(alpha = 0.72f)
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "card_bg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isSelected -> IndigoPrimary
+            active -> ObsidianOutline
+            else -> ObsidianOutline.copy(alpha = 0.5f)
+        },
+        label = "card_border"
+    )
+    val timeColor by animateColorAsState(
+        targetValue = if (active) TextPrimary else TextDimDisabled,
+        label = "time_color"
+    )
+    val repeatColor by animateColorAsState(
+        targetValue = if (active) IndigoLight else TextDimDisabled,
+        label = "repeat_color"
+    )
+
+    val (digits, period) = AlarmTimeCalculator.formatTimeDigitsOnly(
+        hour = alarm.hour,
+        minute = alarm.minute,
+        use24Hour = settings.use24HourFormat
+    )
+    val repeatSummary = AlarmTimeCalculator.formatRepeatSummary(alarm.repeatDaysMask)
+
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = containerColor,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, borderColor, RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(26.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .testTag("alarm_card_${alarm.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Left: Time + Optional Label
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (period != null) {
+                        Text(
+                            text = period,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = if (active) TextSecondary else TextDimDisabled,
+                            modifier = Modifier.padding(bottom = 7.dp)
+                        )
+                    }
+                    Text(
+                        text = digits,
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = OutfitFontFamily,
+                            fontSize = 42.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = timeColor,
+                        maxLines = 1
+                    )
+                }
+
+                if (alarm.label.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = alarm.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (active) TextSecondary else TextDimDisabled,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Right: Repeat Summary + Weekday Badges + Switch / Checkbox
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = repeatSummary,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = repeatColor,
+                        maxLines = 1
+                    )
+                    AlarmCardWeekdayBadges(
+                        repeatDaysMask = alarm.repeatDaysMask,
+                        alarmEnabled = active,
+                        weekStartsOnMonday = settings.weekStartsOnMonday
+                    )
+                }
+
+                if (inSelectionMode) {
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) Icons.Rounded.CheckCircle
+                            else Icons.Rounded.RadioButtonUnchecked,
+                            contentDescription = null,
+                            tint = if (isSelected) IndigoPrimary else TextMuted,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                } else {
+                    AlarmSwitch(
+                        checked = alarm.enabled,
+                        onCheckedChange = onToggle,
+                        modifier = Modifier.testTag("alarm_switch_${alarm.id}")
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyAlarmsCard(
+    onQuickPreset: (hour: Int, minute: Int, repeatMask: Int, label: String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = ObsidianCard,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ObsidianOutline, RoundedCornerShape(28.dp))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 34.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(IndigoContainerMuted)
+                    .border(1.dp, IndigoPrimary.copy(alpha = 0.3f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Alarm,
+                    contentDescription = null,
+                    tint = IndigoLight,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = stringResource(R.string.empty_alarms_hint),
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextSecondary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(22.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = { onQuickPreset(7, 0, AlarmTimeCalculator.MASK_EVERY_DAY, "起床") },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = ObsidianElevated,
+                        contentColor = IndigoLight
+                    ),
+                    modifier = Modifier.testTag("preset_morning_btn")
+                ) {
+                    Text(stringResource(R.string.quick_preset_morning))
+                }
+                OutlinedButton(
+                    onClick = { onQuickPreset(8, 0, AlarmTimeCalculator.MASK_WEEKDAYS, "上班") },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = ObsidianElevated,
+                        contentColor = IndigoLight
+                    ),
+                    modifier = Modifier.testTag("preset_workday_btn")
+                ) {
+                    Text(stringResource(R.string.quick_preset_workday))
+                }
+            }
+        }
+    }
+}

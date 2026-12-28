@@ -1,0 +1,78 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.alarmPrefsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "alarm_settings"
+)
+
+data class AlarmSettings(
+    val use24HourFormat: Boolean = true,
+    val weekStartsOnMonday: Boolean = false,
+    val defaultSnoozeMinutes: Int = 5,
+    val defaultFadeInSeconds: Int = 30,
+    val defaultVibrationPattern: VibrationPattern = VibrationPattern.STANDARD,
+    val volumeButtonAction: VolumeButtonAction = VolumeButtonAction.SNOOZE,
+    val showUpcomingNotification: Boolean = true
+)
+
+class SettingsDataStore(private val context: Context) {
+    private object Keys {
+        val USE_24H = booleanPreferencesKey("use_24h_format")
+        val WEEK_STARTS_MONDAY = booleanPreferencesKey("week_starts_monday")
+        val DEFAULT_SNOOZE_MIN = intPreferencesKey("default_snooze_minutes")
+        val DEFAULT_FADE_IN_SEC = intPreferencesKey("default_fade_in_seconds")
+        val DEFAULT_VIB_PATTERN = stringPreferencesKey("default_vibration_pattern")
+        val VOLUME_BTN_ACTION = stringPreferencesKey("volume_button_action")
+        val SHOW_UPCOMING_NOTIF = booleanPreferencesKey("show_upcoming_notification")
+    }
+
+    val settingsFlow: Flow<AlarmSettings> = context.alarmPrefsDataStore.data.map { prefs ->
+        AlarmSettings(
+            use24HourFormat = prefs[Keys.USE_24H] ?: true,
+            weekStartsOnMonday = prefs[Keys.WEEK_STARTS_MONDAY] ?: false,
+            defaultSnoozeMinutes = prefs[Keys.DEFAULT_SNOOZE_MIN] ?: 5,
+            defaultFadeInSeconds = prefs[Keys.DEFAULT_FADE_IN_SEC] ?: 30,
+            defaultVibrationPattern = VibrationPattern.fromKey(prefs[Keys.DEFAULT_VIB_PATTERN]),
+            volumeButtonAction = VolumeButtonAction.fromKey(prefs[Keys.VOLUME_BTN_ACTION]),
+            showUpcomingNotification = prefs[Keys.SHOW_UPCOMING_NOTIF] ?: true
+        )
+    }
+
+    suspend fun setUse24HourFormat(value: Boolean) {
+        context.alarmPrefsDataStore.edit { it[Keys.USE_24H] = value }
+    }
+
+    suspend fun setWeekStartsOnMonday(value: Boolean) {
+        context.alarmPrefsDataStore.edit { it[Keys.WEEK_STARTS_MONDAY] = value }
+    }
+
+    suspend fun setDefaultSnoozeMinutes(minutes: Int) {
+        context.alarmPrefsDataStore.edit { it[Keys.DEFAULT_SNOOZE_MIN] = minutes }
+    }
+
+    suspend fun setDefaultFadeInSeconds(seconds: Int) {
+        context.alarmPrefsDataStore.edit { it[Keys.DEFAULT_FADE_IN_SEC] = seconds }
+    }
+
+    suspend fun setDefaultVibrationPattern(pattern: VibrationPattern) {
+        context.alarmPrefsDataStore.edit { it[Keys.DEFAULT_VIB_PATTERN] = pattern.name }
+    }
+
+    suspend fun setVolumeButtonAction(action: VolumeButtonAction) {
+        context.alarmPrefsDataStore.edit { it[Keys.VOLUME_BTN_ACTION] = action.name }
+    }
+
+    suspend fun setShowUpcomingNotification(value: Boolean) {
+        context.alarmPrefsDataStore.edit { it[Keys.SHOW_UPCOMING_NOTIF] = value }
+    }
+}
