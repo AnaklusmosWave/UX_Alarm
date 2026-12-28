@@ -35,7 +35,7 @@
     <string name="action_stop_preview">停止預覽</string>
     <string name="action_delete_this_alarm">刪除此鬧鐘</string>
 
-    <string name="field_label">標籤</string>
+    <string name="field_label">註記</string>
     <string name="field_label_hint">例如：起床、晨跑、開會</string>
     <string name="field_ringtone">鈴聲</string>
     <string name="field_vibration">震動</string>
@@ -92,7 +92,7 @@
 
     <string name="settings_section_reliability">通知與可靠性</string>
     <string name="settings_upcoming_notif">顯示即將響鈴通知</string>
-    <string name="settings_upcoming_notif_desc">在狀態列通知欄顯示下一個鬧鐘時間</string>
+    <string name="settings_upcoming_notif_desc">在鬧鐘響鈴前 15 分鐘於通知欄提醒</string>
     <string name="settings_exact_alarm_ok">精準鬧鐘權限已開啟</string>
     <string name="settings_exact_alarm_needed">需要開啟精準鬧鐘權限以確保準時響鈴</string>
     <string name="settings_open_system_settings">前往開啟</string>

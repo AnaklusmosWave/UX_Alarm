@@ -132,6 +132,10 @@ class AlarmRingService : Service() {
 
     private fun startRinging(alarm: AlarmEntity, isPreview: Boolean, snoozeCount: Int) {
         acquireWakeLock()
+        if (!isPreview) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            nm?.cancel(AlarmNotificationChannels.NOTIF_ID_UPCOMING)
+        }
         val canSnooze = alarm.snoozeEnabled && (
             alarm.snoozeMaxCount < 0 || snoozeCount < alarm.snoozeMaxCount
         )

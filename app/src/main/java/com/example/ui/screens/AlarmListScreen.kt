@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -68,6 +71,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +85,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -90,7 +96,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.alarm.AlarmScheduler
 import com.example.alarm.AlarmTimeCalculator
 import com.example.data.AlarmEntity
 import com.example.data.AlarmSettings
@@ -139,6 +150,10 @@ fun AlarmListScreen(
         onClearSelection()
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var exactAlarmGranted by remember {
+        mutableStateOf(AlarmScheduler.canScheduleExactAlarms(context))
+    }
     var hasNotifPermission by remember {
         mutableStateOf(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -148,6 +163,22 @@ fun AlarmListScreen(
                 ) == PackageManager.PERMISSION_GRANTED
             } else true
         )
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                exactAlarmGranted = AlarmScheduler.canScheduleExactAlarms(context)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    hasNotifPermission = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
@@ -332,49 +363,38 @@ fun AlarmListScreen(
                         )
                     }
 
+                    // Exact alarm permission prompt card (above notification permission prompt)
+                    if (!exactAlarmGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        item(key = "exact_alarm_banner") {
+                            PermissionPromptBanner(
+                                icon = Icons.Outlined.WarningAmber,
+                                message = stringResource(R.string.settings_exact_alarm_needed),
+                                actionLabel = stringResource(R.string.settings_open_system_settings),
+                                buttonTestTag = "grant_exact_alarm_btn",
+                                onActionClick = {
+                                    runCatching {
+                                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                            data = "package:${context.packageName}".toUri()
+                                        }
+                                        context.startActivity(intent)
+                                    }
+                                }
+                            )
+                        }
+                    }
+
                     // Graceful Android 13+ notification permission prompt card
                     if (!hasNotifPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         item(key = "notif_banner") {
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = IndigoContainerMuted,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .border(1.dp, IndigoPrimary.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.NotificationsActive,
-                                        contentDescription = null,
-                                        tint = IndigoLight,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.perm_notif_banner),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TextSecondary,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(
-                                        onClick = {
-                                            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                        },
-                                        modifier = Modifier.testTag("grant_notif_permission_btn")
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.perm_grant_action),
-                                            color = IndigoLight,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
+                            PermissionPromptBanner(
+                                icon = Icons.Outlined.NotificationsActive,
+                                message = stringResource(R.string.perm_notif_banner),
+                                actionLabel = stringResource(R.string.perm_grant_action),
+                                buttonTestTag = "grant_notif_permission_btn",
+                                onActionClick = {
+                                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 }
-                            }
+                            )
                         }
                     }
 
@@ -386,7 +406,9 @@ fun AlarmListScreen(
                         items(items = alarms, key = { it.id }) { alarm ->
                             val isSelected = alarm.id in selectedIds
                             val currentAlarm by rememberUpdatedState(alarm)
-                            val dismissState = rememberSwipeToDismissBoxState()
+                            val dismissState = rememberSwipeToDismissBoxState(
+                                positionalThreshold = { totalDistance -> totalDistance * 0.9f }
+                            )
 
                             LaunchedEffect(dismissState.currentValue, inSelectionMode) {
                                 if (!inSelectionMode) {
@@ -505,70 +527,125 @@ fun AlarmListScreen(
 }
 
 @Composable
+private fun PermissionPromptBanner(
+    icon: ImageVector,
+    message: String,
+    actionLabel: String,
+    buttonTestTag: String,
+    onActionClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = IndigoContainerMuted,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, IndigoPrimary.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = IndigoLight,
+                modifier = Modifier.size(22.dp)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = onActionClick,
+                modifier = Modifier.testTag(buttonTestTag)
+            ) {
+                Text(
+                    text = actionLabel,
+                    color = IndigoLight,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun CountdownHero(
     alarmsEmpty: Boolean,
     nextAlarmPair: Pair<AlarmEntity, Long>?,
     nowMillis: Long,
     use24Hour: Boolean
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 28.dp, bottom = 26.dp, start = 12.dp, end = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(top = 24.dp, bottom = 20.dp, start = 8.dp, end = 8.dp)
+            .heightIn(min = 128.dp),
+        contentAlignment = Alignment.Center
     ) {
-        if (nextAlarmPair == null) {
-            Text(
-                text = if (alarmsEmpty) stringResource(R.string.countdown_no_alarms)
-                else stringResource(R.string.countdown_all_off),
-                style = MaterialTheme.typography.headlineLarge,
-                color = TextMuted,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = " ",
-                style = MaterialTheme.typography.bodyLarge
-            )
-        } else {
-            val (alarm, triggerMillis) = nextAlarmPair
-            val remaining = AlarmTimeCalculator.formatCountdownParts(triggerMillis, nowMillis)
-            val subtitle = AlarmTimeCalculator.formatDateTimeSubtitle(triggerMillis, use24Hour)
-            val isSoon = remaining == "即將響鈴"
-
-            Text(
-                text = if (isSoon) remaining else "將於 $remaining",
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = 30.sp,
-                    lineHeight = 38.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = TextPrimary,
-                textAlign = TextAlign.Center
-            )
-            if (!isSoon) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (nextAlarmPair == null) {
                 Text(
-                    text = stringResource(R.string.countdown_suffix),
+                    text = if (alarmsEmpty) stringResource(R.string.countdown_no_alarms)
+                    else stringResource(R.string.countdown_all_off),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = TextMuted,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                val (alarm, triggerMillis) = nextAlarmPair
+                val remaining = AlarmTimeCalculator.formatCountdownParts(triggerMillis, nowMillis)
+                val subtitle = AlarmTimeCalculator.formatDateTimeSubtitle(triggerMillis, use24Hour)
+                val isSoon = remaining == "即將響鈴"
+                val headlineFontSize = if (remaining.contains("天")) 24.sp else 29.sp
+
+                Text(
+                    text = if (isSoon) remaining else "將於 $remaining",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 30.sp,
-                        lineHeight = 38.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = headlineFontSize,
+                        lineHeight = 36.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum"
                     ),
                     color = TextPrimary,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!isSoon) {
+                    Text(
+                        text = stringResource(R.string.countdown_suffix),
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = headlineFontSize,
+                            lineHeight = 36.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = TextPrimary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                val labelSuffix = alarm.label.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                Text(
+                    text = "$subtitle$labelSuffix",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                    color = IndigoLight.copy(alpha = 0.88f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            val labelSuffix = alarm.label.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-            Text(
-                text = "$subtitle$labelSuffix",
-                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-                color = IndigoLight.copy(alpha = 0.88f),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

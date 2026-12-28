@@ -55,6 +55,13 @@ object AlarmScheduler {
     const val EXTRA_TRIGGER_TIME = "extra_trigger_time"
     const val EXTRA_IS_PREVIEW = "extra_is_preview"
 
+    const val ACTION_SHOW_UPCOMING = "com.example.alarm.ACTION_SHOW_UPCOMING"
+    const val EXTRA_UPCOMING_TRIGGER_TIME = "extra_upcoming_trigger_time"
+    const val EXTRA_UPCOMING_LABEL = "extra_upcoming_label"
+    const val EXTRA_UPCOMING_USE_24H = "extra_upcoming_use_24h"
+    const val UPCOMING_LEAD_TIME_MS = 15 * 60_000L
+    private const val REQUEST_CODE_UPCOMING = 99_999
+
     fun canScheduleExactAlarms(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -133,6 +140,8 @@ object AlarmScheduler {
     ) {
         AlarmNotificationChannels.ensureChannels(context)
         val notifManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        cancelUpcomingReminder(context)
+
         val next = AlarmTimeCalculator.findNextEnabledAlarm(alarms)
         if (!settings.showUpcomingNotification || next == null) {
             notifManager.cancel(AlarmNotificationChannels.NOTIF_ID_UPCOMING)
@@ -140,8 +149,55 @@ object AlarmScheduler {
         }
 
         val (alarm, triggerMillis) = next
-        val subtitle = AlarmTimeCalculator.formatDateTimeSubtitle(triggerMillis, settings.use24HourFormat)
-        val labelPart = alarm.label.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+        val notifyAt = triggerMillis - UPCOMING_LEAD_TIME_MS
+        val now = System.currentTimeMillis()
+
+        if (notifyAt <= now) {
+            // Already within 15 minutes of the alarm — display immediately
+            showUpcomingNotificationNow(
+                context = context,
+                triggerMillis = triggerMillis,
+                label = alarm.label,
+                use24Hour = settings.use24HourFormat
+            )
+        } else {
+            // More than 15 minutes away — hide now and schedule reminder 15 min prior
+            notifManager.cancel(AlarmNotificationChannels.NOTIF_ID_UPCOMING)
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val pendingIntent = buildUpcomingPendingIntent(
+                context = context,
+                triggerMillis = triggerMillis,
+                label = alarm.label,
+                use24Hour = settings.use24HourFormat
+            )
+            runCatching {
+                if (canScheduleExactAlarms(context)) {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        notifyAt,
+                        pendingIntent
+                    )
+                } else {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        notifyAt,
+                        pendingIntent
+                    )
+                }
+            }
+        }
+    }
+
+    fun showUpcomingNotificationNow(
+        context: Context,
+        triggerMillis: Long,
+        label: String,
+        use24Hour: Boolean
+    ) {
+        AlarmNotificationChannels.ensureChannels(context)
+        val notifManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val subtitle = AlarmTimeCalculator.formatDateTimeSubtitle(triggerMillis, use24Hour)
+        val labelPart = label.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
 
         val openIntent = PendingIntent.getActivity(
             context,
@@ -163,6 +219,41 @@ object AlarmScheduler {
         runCatching {
             notifManager.notify(AlarmNotificationChannels.NOTIF_ID_UPCOMING, notification)
         }
+    }
+
+    fun cancelUpcomingReminder(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = ACTION_SHOW_UPCOMING
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_UPCOMING,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.cancel(pendingIntent)
+        pendingIntent.cancel()
+    }
+
+    private fun buildUpcomingPendingIntent(
+        context: Context,
+        triggerMillis: Long,
+        label: String,
+        use24Hour: Boolean
+    ): PendingIntent {
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = ACTION_SHOW_UPCOMING
+            putExtra(EXTRA_UPCOMING_TRIGGER_TIME, triggerMillis)
+            putExtra(EXTRA_UPCOMING_LABEL, label)
+            putExtra(EXTRA_UPCOMING_USE_24H, use24Hour)
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_UPCOMING,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun buildAlarmPendingIntent(
