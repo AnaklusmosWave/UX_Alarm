@@ -8,11 +8,11 @@
     <path
         android:fillColor="#F4F5F7"
         android:pathData="M54,27 A27,27 0 1,1 54,81 A27,27 0 1,1 54,27 Z" />
-    <!-- Static fallback pose matching the attached reference (~12:14) -->
+    <!-- Static pose at 00:15 -->
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:rotation="7">
+        android:rotation="0">
         <path
             android:pathData="M54,54 L54,36"
             android:strokeWidth="6.8"
@@ -22,7 +22,7 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:rotation="84">
+        android:rotation="90">
         <path
             android:pathData="M54,54 L54,30.5"
             android:strokeWidth="5.0"
