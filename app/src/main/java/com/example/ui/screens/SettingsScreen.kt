@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +61,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -94,7 +97,6 @@ import com.example.ui.theme.parseHexColorOrDefault
 import kotlin.math.roundToInt
 
 private val TEXT_COLOR_PRESETS = listOf(
-    "#FFFFFF",
     "#D0D0D0",
     "#B0B0B0",
     "#D8CBB8",
@@ -113,7 +115,8 @@ fun SettingsScreen(
     onSetVolumeButtonAction: (VolumeButtonAction) -> Unit,
     onSetShowUpcomingNotif: (Boolean) -> Unit,
     onSetSwipeThresholdPercent: (Int) -> Unit,
-    onSetPrimaryTextColorHex: (String) -> Unit
+    onSetPrimaryTextColorHex: (String) -> Unit,
+    onSaveCustomTextColorHex: (String) -> Unit
 ) {
     BackHandler { onBack() }
 
@@ -236,12 +239,26 @@ fun SettingsScreen(
                     )
 
                     val focusManager = LocalFocusManager.current
+                    val hexInputFocusRequester = remember { FocusRequester() }
                     var hexInput by remember(settings.primaryTextColorHex) {
                         mutableStateOf(settings.primaryTextColorHex)
                     }
                     val normalizedInput = normalizeHexColor(hexInput)
                     val isValidHex = normalizedInput != null
                     val currentColor = parseHexColorOrDefault(settings.primaryTextColorHex)
+                    val savedCustomHex = settings.customTextColorHex
+                    val applyHexInput: () -> Unit = {
+                        if (normalizedInput != null) {
+                            focusManager.clearFocus()
+                            hexInput = normalizedInput
+                            val isPreset = TEXT_COLOR_PRESETS.any { it.equals(normalizedInput, ignoreCase = true) }
+                            if (isPreset) {
+                                onSetPrimaryTextColorHex(normalizedInput)
+                            } else {
+                                onSaveCustomTextColorHex(normalizedInput)
+                            }
+                        }
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -326,6 +343,62 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                        // 5th slot: saved custom color (or + placeholder to enter one)
+                        val hasCustom = savedCustomHex.isNotBlank()
+                        val customSelected = hasCustom &&
+                            settings.primaryTextColorHex.equals(savedCustomHex, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    if (hasCustom) {
+                                        focusManager.clearFocus()
+                                        hexInput = savedCustomHex
+                                        onSetPrimaryTextColorHex(savedCustomHex)
+                                    } else {
+                                        hexInputFocusRequester.requestFocus()
+                                    }
+                                }
+                                .testTag("settings_color_custom_slot"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (hasCustom) parseHexColorOrDefault(savedCustomHex)
+                                        else Color.Transparent
+                                    )
+                                    .border(
+                                        width = if (customSelected) 2.5.dp else 1.dp,
+                                        color = when {
+                                            customSelected -> IndigoLight
+                                            hasCustom -> ObsidianOutline
+                                            else -> TextMuted
+                                        },
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (!hasCustom) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = stringResource(R.string.settings_text_color_hex_hint),
+                                        tint = TextMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                } else if (customSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = savedCustomHex,
+                                        tint = AmoledBlack,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
@@ -359,15 +432,7 @@ fun SettingsScreen(
                                 )
                             },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(
-                                onDone = {
-                                    if (normalizedInput != null) {
-                                        focusManager.clearFocus()
-                                        hexInput = normalizedInput
-                                        onSetPrimaryTextColorHex(normalizedInput)
-                                    }
-                                }
-                            ),
+                            keyboardActions = KeyboardActions(onDone = { applyHexInput() }),
                             shape = RoundedCornerShape(16.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = IndigoLight,
@@ -378,16 +443,11 @@ fun SettingsScreen(
                             ),
                             modifier = Modifier
                                 .weight(1f)
+                                .focusRequester(hexInputFocusRequester)
                                 .testTag("settings_text_color_input")
                         )
                         Button(
-                            onClick = {
-                                if (normalizedInput != null) {
-                                    focusManager.clearFocus()
-                                    hexInput = normalizedInput
-                                    onSetPrimaryTextColorHex(normalizedInput)
-                                }
-                            },
+                            onClick = applyHexInput,
                             enabled = isValidHex && !normalizedInput.equals(settings.primaryTextColorHex, ignoreCase = true),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(

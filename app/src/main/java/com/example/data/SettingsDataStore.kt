@@ -26,7 +26,8 @@ data class AlarmSettings(
     val volumeButtonAction: VolumeButtonAction = VolumeButtonAction.SNOOZE,
     val showUpcomingNotification: Boolean = true,
     val swipeThresholdPercent: Int = 70,
-    val primaryTextColorHex: String = DefaultTextPrimaryHex
+    val primaryTextColorHex: String = DefaultTextPrimaryHex,
+    val customTextColorHex: String = ""
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -40,6 +41,7 @@ class SettingsDataStore(private val context: Context) {
         val SHOW_UPCOMING_NOTIF = booleanPreferencesKey("show_upcoming_notification")
         val SWIPE_THRESHOLD_PERCENT = intPreferencesKey("swipe_threshold_percent")
         val PRIMARY_TEXT_COLOR_HEX = stringPreferencesKey("primary_text_color_hex")
+        val CUSTOM_TEXT_COLOR_HEX = stringPreferencesKey("custom_text_color_hex")
     }
 
     val settingsFlow: Flow<AlarmSettings> = context.alarmPrefsDataStore.data.map { prefs ->
@@ -56,7 +58,10 @@ class SettingsDataStore(private val context: Context) {
             swipeThresholdPercent = (prefs[Keys.SWIPE_THRESHOLD_PERCENT] ?: 70).coerceIn(30, 95),
             primaryTextColorHex = prefs[Keys.PRIMARY_TEXT_COLOR_HEX]
                 ?.let { normalizeHexColor(it) }
-                ?: DefaultTextPrimaryHex
+                ?: DefaultTextPrimaryHex,
+            customTextColorHex = prefs[Keys.CUSTOM_TEXT_COLOR_HEX]
+                ?.let { normalizeHexColor(it) }
+                .orEmpty()
         )
     }
 
@@ -95,5 +100,13 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setPrimaryTextColorHex(hex: String) {
         val normalized = normalizeHexColor(hex) ?: DefaultTextPrimaryHex
         context.alarmPrefsDataStore.edit { it[Keys.PRIMARY_TEXT_COLOR_HEX] = normalized }
+    }
+
+    suspend fun setCustomTextColorHex(hex: String) {
+        val normalized = normalizeHexColor(hex) ?: return
+        context.alarmPrefsDataStore.edit {
+            it[Keys.CUSTOM_TEXT_COLOR_HEX] = normalized
+            it[Keys.PRIMARY_TEXT_COLOR_HEX] = normalized
+        }
     }
 }

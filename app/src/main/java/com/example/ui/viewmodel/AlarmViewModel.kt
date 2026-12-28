@@ -490,6 +490,10 @@ class AlarmViewModel(
         viewModelScope.launch { repository.setPrimaryTextColorHex(hex) }
     }
 
+    fun saveAndApplyCustomTextColorHex(hex: String) {
+        viewModelScope.launch { repository.setCustomTextColorHex(hex) }
+    }
+
     override fun onCleared() {
         previewPlayer.stop()
         VibrationHelper.stop(getApplication())

@@ -124,4 +124,8 @@ class AlarmRepository(
     suspend fun setPrimaryTextColorHex(hex: String) {
         settingsDataStore.setPrimaryTextColorHex(hex)
     }
+
+    suspend fun setCustomTextColorHex(hex: String) {
+        settingsDataStore.setCustomTextColorHex(hex)
+    }
 }
