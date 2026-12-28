@@ -7,11 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -120,23 +123,33 @@ fun WeekdayPickerRow(
 
             Box(
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .size(40.dp)
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
                     .clip(CircleShape)
-                    .background(bg)
-                    .border(1.dp, borderColor, CircleShape)
                     .semantics {
                         contentDescription = "星期${AlarmTimeCalculator.dayShortLabel(dayIdx)}"
                     }
                     .clickable { onToggleDay(dayIdx) },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = AlarmTimeCalculator.dayShortLabel(dayIdx),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = fg
-                )
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 3.dp)
+                        .widthIn(max = 40.dp)
+                        .aspectRatio(1f)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .border(1.dp, borderColor, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = AlarmTimeCalculator.dayShortLabel(dayIdx),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = fg,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
