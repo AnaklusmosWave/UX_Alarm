@@ -10,12 +10,12 @@ val ObsidianHighest = Color(0xFF22222D)
 val ObsidianOutline = Color(0xFF262633)
 val ObsidianTrackOff = Color(0xFF2E2E3B)
 
-// Signature Indigo Accents
-val IndigoPrimary = Color(0xFF6366F1)
-val IndigoLight = Color(0xFFA5B4FC)
-val IndigoGlow = Color(0xFF4F46E5)
-val IndigoContainer = Color(0xFF232550)
-val IndigoContainerMuted = Color(0xFF171830)
+// Signature Slate-Blue Accents (anchored at #2C405B)
+val IndigoPrimary = Color(0xFF2C405B)
+val IndigoLight = Color(0xFF8BA7C9)
+val IndigoGlow = Color(0xFF385275)
+val IndigoContainer = Color(0xFF1D2A3D)
+val IndigoContainerMuted = Color(0xFF131C29)
 
 // Text Hierarchy
 val TextPrimary = Color(0xFFF4F4F8)
