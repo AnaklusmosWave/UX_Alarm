@@ -1,8 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,10 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PlayCircleOutline
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
@@ -48,9 +43,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -71,13 +64,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.alarm.AlarmRingService
-import com.example.alarm.AlarmScheduler
 import com.example.data.AlarmSettings
 import com.example.data.VibrationPattern
 import com.example.data.VolumeButtonAction
@@ -88,7 +76,6 @@ import com.example.ui.theme.IndigoLight
 import com.example.ui.theme.IndigoPrimary
 import com.example.ui.theme.ObsidianOutline
 import com.example.ui.theme.ObsidianTrackOff
-import com.example.ui.theme.SuccessTeal
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -121,20 +108,6 @@ fun SettingsScreen(
     BackHandler { onBack() }
 
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var exactAlarmGranted by remember {
-        mutableStateOf(AlarmScheduler.canScheduleExactAlarms(context))
-    }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                exactAlarmGranted = AlarmScheduler.canScheduleExactAlarms(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     Box(
         modifier = Modifier
@@ -677,58 +650,6 @@ fun SettingsScreen(
                             onCheckedChange = onSetShowUpcomingNotif,
                             contentDescriptionText = stringResource(R.string.settings_upcoming_notif)
                         )
-                    }
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 14.dp),
-                        color = ObsidianOutline
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (exactAlarmGranted) Icons.Outlined.AlarmOn
-                                else Icons.Outlined.WarningAmber,
-                                contentDescription = null,
-                                tint = if (exactAlarmGranted) SuccessTeal else IndigoLight,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (exactAlarmGranted) R.string.settings_exact_alarm_ok
-                                    else R.string.settings_exact_alarm_needed
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (exactAlarmGranted) TextSecondary else TextPrimary
-                            )
-                        }
-
-                        if (!exactAlarmGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            TextButton(
-                                onClick = {
-                                    runCatching {
-                                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                            data = "package:${context.packageName}".toUri()
-                                        }
-                                        context.startActivity(intent)
-                                    }
-                                }
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.settings_open_system_settings),
-                                    color = IndigoLight,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
                     }
                 }
 

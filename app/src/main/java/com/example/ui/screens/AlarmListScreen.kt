@@ -659,8 +659,8 @@ private fun CountdownHero(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 24.dp, bottom = 20.dp, start = 8.dp, end = 8.dp)
-            .heightIn(min = 128.dp),
+            .padding(top = 24.dp, bottom = 20.dp)
+            .heightIn(min = 152.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -671,7 +671,10 @@ private fun CountdownHero(
                 Text(
                     text = if (alarmsEmpty) stringResource(R.string.countdown_no_alarms)
                     else stringResource(R.string.countdown_all_off),
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 35.sp,
+                        lineHeight = 45.sp
+                    ),
                     color = TextMuted,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -682,13 +685,15 @@ private fun CountdownHero(
                 val remaining = AlarmTimeCalculator.formatCountdownParts(triggerMillis, nowMillis)
                 val subtitle = AlarmTimeCalculator.formatDateTimeSubtitle(triggerMillis, use24Hour)
                 val isSoon = remaining == "即將響鈴"
-                val headlineFontSize = if (remaining.contains("天")) 24.sp else 29.sp
+                val headlineFontSize = if (remaining.contains("天")) 28.sp else 36.sp
+                val headlineLineHeight = if (remaining.contains("天")) 36.sp else 45.sp
 
                 Text(
                     text = if (isSoon) remaining else "將於 $remaining",
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontSize = headlineFontSize,
-                        lineHeight = 36.sp,
+                        lineHeight = headlineLineHeight,
+                        letterSpacing = (-0.5).sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
                     ),
@@ -702,7 +707,8 @@ private fun CountdownHero(
                         text = stringResource(R.string.countdown_suffix),
                         style = MaterialTheme.typography.headlineLarge.copy(
                             fontSize = headlineFontSize,
-                            lineHeight = 36.sp,
+                            lineHeight = headlineLineHeight,
+                            letterSpacing = (-0.5).sp,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = TextPrimary,
@@ -710,11 +716,15 @@ private fun CountdownHero(
                         maxLines = 1
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 val labelSuffix = alarm.label.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
                 Text(
                     text = "$subtitle$labelSuffix",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 19.sp,
+                        lineHeight = 28.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
                     color = IndigoLight.copy(alpha = 0.88f),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
