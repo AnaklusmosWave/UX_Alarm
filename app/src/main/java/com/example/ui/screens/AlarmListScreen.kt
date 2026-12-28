@@ -40,6 +40,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.AlarmOff
+import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Settings
@@ -70,6 +72,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -382,34 +385,101 @@ fun AlarmListScreen(
                     } else {
                         items(items = alarms, key = { it.id }) { alarm ->
                             val isSelected = alarm.id in selectedIds
+                            val currentAlarm by rememberUpdatedState(alarm)
                             val dismissState = rememberSwipeToDismissBoxState()
 
-                            LaunchedEffect(dismissState.currentValue) {
-                                if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart && !inSelectionMode) {
-                                    onDeleteAlarm(alarm)
-                                    dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                            LaunchedEffect(dismissState.currentValue, inSelectionMode) {
+                                if (!inSelectionMode) {
+                                    when (dismissState.currentValue) {
+                                        SwipeToDismissBoxValue.StartToEnd -> {
+                                            if (currentAlarm.enabled) {
+                                                onToggleAlarm(currentAlarm, false)
+                                            }
+                                            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                                        }
+                                        SwipeToDismissBoxValue.EndToStart -> {
+                                            if (!currentAlarm.enabled) {
+                                                onToggleAlarm(currentAlarm, true)
+                                            }
+                                            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                                        }
+                                        SwipeToDismissBoxValue.Settled -> Unit
+                                    }
                                 }
                             }
 
                             SwipeToDismissBox(
                                 state = dismissState,
-                                enableDismissFromStartToEnd = false,
-                                enableDismissFromEndToStart = !inSelectionMode,
+                                enableDismissFromStartToEnd = !inSelectionMode && alarm.enabled,
+                                enableDismissFromEndToStart = !inSelectionMode && !alarm.enabled,
                                 backgroundContent = {
+                                    val direction = dismissState.dismissDirection
+                                    val isTurningOn = direction == SwipeToDismissBoxValue.EndToStart
+                                    val isTurningOff = direction == SwipeToDismissBoxValue.StartToEnd
+
+                                    val bgColor by animateColorAsState(
+                                        targetValue = when {
+                                            isTurningOn -> IndigoContainer
+                                            isTurningOff -> ObsidianElevated
+                                            else -> Color.Transparent
+                                        },
+                                        label = "swipe_bg"
+                                    )
+
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clip(RoundedCornerShape(26.dp))
-                                            .background(ErrorContainer)
-                                            .padding(end = 24.dp),
-                                        contentAlignment = Alignment.CenterEnd
+                                            .background(bgColor)
+                                            .border(
+                                                width = if (isTurningOn || isTurningOff) 1.dp else 0.dp,
+                                                color = when {
+                                                    isTurningOn -> IndigoPrimary.copy(alpha = 0.6f)
+                                                    isTurningOff -> ObsidianOutline
+                                                    else -> Color.Transparent
+                                                },
+                                                shape = RoundedCornerShape(26.dp)
+                                            )
+                                            .padding(horizontal = 24.dp),
+                                        contentAlignment = if (isTurningOn) Alignment.CenterEnd else Alignment.CenterStart
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DeleteOutline,
-                                            contentDescription = stringResource(R.string.cd_delete_alarm),
-                                            tint = ErrorRed,
-                                            modifier = Modifier.size(26.dp)
-                                        )
+                                        if (isTurningOn) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = "開啟鬧鐘",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = IndigoLight
+                                                )
+                                                Icon(
+                                                    imageVector = Icons.Outlined.AlarmOn,
+                                                    contentDescription = "開啟鬧鐘",
+                                                    tint = IndigoLight,
+                                                    modifier = Modifier.size(24.dp)
+                                                )
+                                            }
+                                        } else if (isTurningOff) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.AlarmOff,
+                                                    contentDescription = "關閉鬧鐘",
+                                                    tint = TextSecondary,
+                                                    modifier = Modifier.size(24.dp)
+                                                )
+                                                Text(
+                                                    text = "關閉鬧鐘",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TextSecondary
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             ) {
