@@ -101,12 +101,30 @@ jobs:
           echo "Installing platform-tools, ${PLATFORM_PKG}, ${BT_PKG}"
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "$PLATFORM_PKG" "$BT_PKG"
 
+      - name: Detect Gradle version and runner command
+        id: gradle_info
+        shell: bash
+        run: |
+          set -euo pipefail
+          GRADLE_VER="$(awk -F'gradle-' '/distributionUrl=/ { split($2, a, "-"); print a[1] }' gradle/wrapper/gradle-wrapper.properties | sed -n '1p')"
+          if [ -z "$GRADLE_VER" ]; then
+            GRADLE_VER="9.3.1"
+          fi
+          echo "version=${GRADLE_VER}" >> "$GITHUB_OUTPUT"
+
+          if [ -f "./gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            chmod +x ./gradlew
+            echo "GRADLE_CMD=./gradlew" >> "$GITHUB_ENV"
+            echo "Using repository gradlew (Gradle ${GRADLE_VER})"
+          else
+            echo "GRADLE_CMD=gradle" >> "$GITHUB_ENV"
+            echo "::notice::./gradlew not found in repository; using installed Gradle ${GRADLE_VER}."
+          fi
+
       - name: Set up Gradle with cache
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Ensure gradlew is executable
-        shell: bash
-        run: chmod +x ./gradlew
+        with:
+          gradle-version: ${{ steps.gradle_info.outputs.version }}
 
       - name: Prepare signing configuration
         id: signing
@@ -174,7 +192,7 @@ jobs:
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
+        run: $GRADLE_CMD --no-daemon :app:testDebugUnitTest :app:lintDebug
 
       - name: Build, sign, and verify APK
         id: package
@@ -194,7 +212,7 @@ jobs:
           mkdir -p dist
 
           if [ "$BUILD_MODE" = "release" ]; then
-            ./gradlew --no-daemon :app:assembleRelease
+            $GRADLE_CMD --no-daemon :app:assembleRelease
             RAW_APK="$(find app/build/outputs/apk/release -maxdepth 2 -name '*.apk' | sed -n '1p')"
             if [ -z "$RAW_APK" ] || [ ! -s "$RAW_APK" ]; then
               echo "::error::Release APK output not found."
@@ -219,7 +237,7 @@ jobs:
               --out "$OUT_APK" \
               "$ALIGNED_TMP"
           else
-            ./gradlew --no-daemon :app:assembleDebug
+            $GRADLE_CMD --no-daemon :app:assembleDebug
             RAW_APK="$(find app/build/outputs/apk/debug -maxdepth 2 -name '*.apk' | sed -n '1p')"
             if [ -z "$RAW_APK" ] || [ ! -s "$RAW_APK" ]; then
               echo "::error::Debug APK output not found."

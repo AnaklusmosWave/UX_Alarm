@@ -200,10 +200,11 @@ fun AlarmListScreen(
                 }
             }
         }
-    ) { _ ->
+    ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(innerPadding)
                 .drawBehind {
                     // Subtle ambient indigo glow centered behind countdown hero
                     val radius = size.minDimension * 0.72f
