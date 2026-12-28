@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -221,6 +222,7 @@ private fun WheelColumn(
 
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialVirtualIndex)
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+    val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
     var lastReported by remember { mutableIntStateOf(selectedIndex) }
 
     // Synchronize if external value changes (e.g. switching 24h mode)
@@ -250,7 +252,7 @@ private fun WheelColumn(
                 if (realIdx in items.indices && realIdx != lastReported) {
                     lastReported = realIdx
                     VibrationHelper.tick(context)
-                    onSelectedIndexChange(realIdx)
+                    currentOnSelectedIndexChange(realIdx)
                 }
             }
     }
