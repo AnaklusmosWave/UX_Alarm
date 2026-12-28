@@ -561,17 +561,17 @@ private fun AlarmCardItem(
             )
             .testTag("alarm_card_${alarm.id}")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 22.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Left: Time + Optional Label
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
+            // Top Row: Full Time (never clipped) + Repeat Summary + Switch / Checkbox
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.Bottom,
@@ -583,6 +583,8 @@ private fun AlarmCardItem(
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = if (active) TextSecondary else TextDimDisabled,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(bottom = 7.dp)
                         )
                     }
@@ -595,66 +597,72 @@ private fun AlarmCardItem(
                             fontFeatureSettings = "tnum"
                         ),
                         color = timeColor,
-                        maxLines = 1
-                    )
-                }
-
-                if (alarm.label.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = alarm.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (active) TextSecondary else TextDimDisabled,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false
                     )
                 }
-            }
 
-            Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
-            // Right: Repeat Summary + Weekday Badges + Switch / Checkbox
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
                         text = repeatSummary,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         color = repeatColor,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    AlarmCardWeekdayBadges(
-                        repeatDaysMask = alarm.repeatDaysMask,
-                        alarmEnabled = active,
-                        weekStartsOnMonday = settings.weekStartsOnMonday
-                    )
-                }
 
-                if (inSelectionMode) {
-                    Box(
-                        modifier = Modifier.size(48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isSelected) Icons.Rounded.CheckCircle
-                            else Icons.Rounded.RadioButtonUnchecked,
-                            contentDescription = null,
-                            tint = if (isSelected) IndigoPrimary else TextMuted,
-                            modifier = Modifier.size(26.dp)
+                    if (inSelectionMode) {
+                        Box(
+                            modifier = Modifier.size(48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isSelected) Icons.Rounded.CheckCircle
+                                else Icons.Rounded.RadioButtonUnchecked,
+                                contentDescription = null,
+                                tint = if (isSelected) IndigoPrimary else TextMuted,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    } else {
+                        AlarmSwitch(
+                            checked = alarm.enabled,
+                            onCheckedChange = onToggle,
+                            modifier = Modifier.testTag("alarm_switch_${alarm.id}")
                         )
                     }
-                } else {
-                    AlarmSwitch(
-                        checked = alarm.enabled,
-                        onCheckedChange = onToggle,
-                        modifier = Modifier.testTag("alarm_switch_${alarm.id}")
+                }
+            }
+
+            // Bottom Row: Optional Label + Weekday Indicator Badges
+            if (alarm.label.isNotBlank() || alarm.repeatDaysMask != 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = alarm.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (active) TextSecondary else TextDimDisabled,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (alarm.repeatDaysMask != 0) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        AlarmCardWeekdayBadges(
+                            repeatDaysMask = alarm.repeatDaysMask,
+                            alarmEnabled = active,
+                            weekStartsOnMonday = settings.weekStartsOnMonday
+                        )
+                    }
                 }
             }
         }
