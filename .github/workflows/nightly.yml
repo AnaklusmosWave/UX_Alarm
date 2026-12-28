@@ -70,24 +70,32 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "Using sdkmanager: $SDKMANAGER"
 
-          # Accept SDK licenses safely without triggering pipefail SIGPIPE
+          # Accept SDK licenses safely without triggering pipefail SIGPIPE or noisy stderr
           set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
           set -o pipefail
 
           SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null || true)"
 
-          # Install matching Android platform (handle both android-37.0 and android-37 naming)
-          if printf '%s\n' "$SDK_LIST" | grep -qE "platforms;android-${COMPILE_SDK}\.0([[:space:]]|$)"; then
+          # Resolve exact platform package name without grep -q (which triggers SIGPIPE under pipefail)
+          if grep -qE "^[[:space:]]*platforms;android-${COMPILE_SDK}\.0([[:space:]]|$)" <<< "$SDK_LIST"; then
             PLATFORM_PKG="platforms;android-${COMPILE_SDK}.0"
-          else
+          elif grep -qE "^[[:space:]]*platforms;android-${COMPILE_SDK}([[:space:]]|$)" <<< "$SDK_LIST"; then
             PLATFORM_PKG="platforms;android-${COMPILE_SDK}"
+          else
+            PLATFORM_PKG="$(awk -v sdk="$COMPILE_SDK" '$1 ~ ("^platforms;android-" sdk "([.-]|$)") { print $1 }' <<< "$SDK_LIST" | sort -V | tail -n1 || true)"
+          fi
+
+          if [ -z "$PLATFORM_PKG" ]; then
+            echo "::error::No matching Android platform found for API ${COMPILE_SDK}. Available platforms near ${COMPILE_SDK}:"
+            awk '$1 ~ /^platforms;android-3/ { print $1 }' <<< "$SDK_LIST" | sort -u
+            exit 1
           fi
 
           # Prefer build-tools matching COMPILE_SDK.x, fallback to newest stable
-          BT_PKG="$(printf '%s\n' "$SDK_LIST" | awk '{print $1}' | grep -E "^build-tools;${COMPILE_SDK}\.[0-9]+\.[0-9]+$" | sort -V | tail -n1 || true)"
+          BT_PKG="$(awk -v sdk="$COMPILE_SDK" '$1 ~ ("^build-tools;" sdk "\\.[0-9]+\\.[0-9]+$") { print $1 }' <<< "$SDK_LIST" | sort -V | tail -n1 || true)"
           if [ -z "$BT_PKG" ]; then
-            BT_PKG="$(printf '%s\n' "$SDK_LIST" | awk '{print $1}' | grep -E "^build-tools;[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n1)"
+            BT_PKG="$(awk '$1 ~ /^build-tools;[0-9]+\.[0-9]+\.[0-9]+$/ { print $1 }' <<< "$SDK_LIST" | sort -V | tail -n1)"
           fi
 
           echo "Installing platform-tools, ${PLATFORM_PKG}, ${BT_PKG}"
