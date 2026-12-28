@@ -42,10 +42,10 @@ data class AlarmDraft(
     val ringtoneTitle: String = "預設鬧鐘鈴聲",
     val ringtoneSource: RingtoneSource = RingtoneSource.SYSTEM,
     val volume: Float = 0.85f,
-    val fadeInSeconds: Int = 30,
-    val vibrationEnabled: Boolean = true,
-    val vibrationPattern: VibrationPattern = VibrationPattern.STANDARD,
-    val snoozeEnabled: Boolean = true,
+    val fadeInSeconds: Int = 0,
+    val vibrationEnabled: Boolean = false,
+    val vibrationPattern: VibrationPattern = VibrationPattern.NONE,
+    val snoozeEnabled: Boolean = false,
     val snoozeDurationMinutes: Int = 5,
     val snoozeMaxCount: Int = 3
 ) {
@@ -125,7 +125,7 @@ class AlarmViewModel(
     private val _selectedIds = MutableStateFlow<Set<Int>>(emptySet())
     val selectedIds: StateFlow<Set<Int>> = _selectedIds.asStateFlow()
 
-    private val _events = MutableSharedFlow<UiEvent>()
+    private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     init {
@@ -171,7 +171,7 @@ class AlarmViewModel(
             fadeInSeconds = currentSettings.defaultFadeInSeconds,
             vibrationEnabled = currentSettings.defaultVibrationPattern != VibrationPattern.NONE,
             vibrationPattern = currentSettings.defaultVibrationPattern,
-            snoozeEnabled = true,
+            snoozeEnabled = false,
             snoozeDurationMinutes = currentSettings.defaultSnoozeMinutes,
             snoozeMaxCount = 3
         )
@@ -213,6 +213,20 @@ class AlarmViewModel(
         if (_previewingUri.value != null) {
             previewPlayer.setVolume(volume)
         }
+    }
+
+    fun updateDraftFadeInEnabled(enabled: Boolean) {
+        val nextSec = if (enabled) {
+            val current = _draft.value.fadeInSeconds
+            when {
+                current > 0 -> current
+                settings.value.defaultFadeInSeconds > 0 -> settings.value.defaultFadeInSeconds
+                else -> 30
+            }
+        } else {
+            0
+        }
+        _draft.value = _draft.value.copy(fadeInSeconds = nextSec)
     }
 
     fun updateDraftFadeIn(seconds: Int) {
@@ -265,15 +279,15 @@ class AlarmViewModel(
         val current = _draft.value.copy(enabled = true)
         viewModelScope.launch {
             repository.saveAlarm(current.toEntity())
+            _nowMillis.value = System.currentTimeMillis()
             val trigger = AlarmTimeCalculator.computeNextTriggerMillis(
                 current.hour,
                 current.minute,
                 current.repeatDaysMask
             )
             val msg = "將於 ${AlarmTimeCalculator.formatCountdownParts(trigger)}後響鈴"
-            _events.emit(UiEvent.ShowMessage(msg))
-            _nowMillis.value = System.currentTimeMillis()
             onSaved()
+            _events.tryEmit(UiEvent.ShowMessage(msg))
         }
     }
 
@@ -287,9 +301,9 @@ class AlarmViewModel(
         val entity = current.toEntity()
         viewModelScope.launch {
             repository.deleteAlarm(entity)
-            _events.emit(UiEvent.ShowUndoDelete("已刪除鬧鐘", entity))
             _nowMillis.value = System.currentTimeMillis()
             onDeleted()
+            _events.tryEmit(UiEvent.ShowUndoDelete("已刪除鬧鐘", entity))
         }
     }
 
@@ -308,6 +322,7 @@ class AlarmViewModel(
             fadeInSeconds = currentSettings.defaultFadeInSeconds,
             vibrationEnabled = currentSettings.defaultVibrationPattern != VibrationPattern.NONE,
             vibrationPattern = currentSettings.defaultVibrationPattern.name,
+            snoozeEnabled = false,
             snoozeDurationMinutes = currentSettings.defaultSnoozeMinutes
         )
         viewModelScope.launch {

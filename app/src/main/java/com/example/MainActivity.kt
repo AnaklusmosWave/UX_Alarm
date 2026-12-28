@@ -17,11 +17,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import com.example.ui.screens.AlarmEditorScreen
 import com.example.ui.screens.AlarmListScreen
 import com.example.ui.screens.RingtonePickerScreen
@@ -75,25 +79,44 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
     val previewingUri by viewModel.previewingUri.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
 
+    val focusManager = LocalFocusManager.current
+    val snackbarScope = rememberCoroutineScope()
+
+    val closeEditorToList: () -> Unit = {
+        focusManager.clearFocus()
+        viewModel.stopPreview()
+        val popped = navController.popBackStack(AlarmRoutes.ALARM_LIST, inclusive = false)
+        if (!popped) {
+            navController.navigate(AlarmRoutes.ALARM_LIST) {
+                popUpTo(AlarmRoutes.ALARM_LIST) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     LaunchedEffect(viewModel) {
+        var activeSnackbarJob: Job? = null
         viewModel.events.collect { event ->
-            when (event) {
-                is UiEvent.ShowMessage -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(
-                        message = event.message,
-                        duration = SnackbarDuration.Short
-                    )
-                }
-                is UiEvent.ShowUndoDelete -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar(
-                        message = event.message,
-                        actionLabel = "復原",
-                        duration = SnackbarDuration.Short
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.undoDelete(event.alarm)
+            activeSnackbarJob?.cancel()
+            activeSnackbarJob = snackbarScope.launch {
+                when (event) {
+                    is UiEvent.ShowMessage -> {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                    is UiEvent.ShowUndoDelete -> {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        val result = snackbarHostState.showSnackbar(
+                            message = event.message,
+                            actionLabel = "復原",
+                            duration = SnackbarDuration.Short
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.undoDelete(event.alarm)
+                        }
                     }
                 }
             }
@@ -127,14 +150,20 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 snackbarHostState = snackbarHostState,
                 onAddClick = {
                     viewModel.startNewAlarmDraft()
-                    navController.navigate(AlarmRoutes.ALARM_EDITOR)
+                    navController.navigate(AlarmRoutes.ALARM_EDITOR) {
+                        launchSingleTop = true
+                    }
                 },
                 onSettingsClick = {
-                    navController.navigate(AlarmRoutes.SETTINGS)
+                    navController.navigate(AlarmRoutes.SETTINGS) {
+                        launchSingleTop = true
+                    }
                 },
                 onAlarmClick = { alarm ->
                     viewModel.startEditAlarmDraft(alarm)
-                    navController.navigate(AlarmRoutes.ALARM_EDITOR)
+                    navController.navigate(AlarmRoutes.ALARM_EDITOR) {
+                        launchSingleTop = true
+                    }
                 },
                 onToggleAlarm = { alarm, enabled ->
                     viewModel.toggleAlarm(alarm, enabled)
@@ -157,24 +186,22 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 draft = draft,
                 settings = settings,
                 isPreviewing = previewingUri == draft.ringtoneUri && previewingUri != null,
-                onBack = {
-                    viewModel.stopPreview()
-                    navController.popBackStack()
-                },
+                onBack = closeEditorToList,
                 onSave = {
-                    viewModel.saveDraft {
-                        navController.popBackStack()
-                    }
+                    focusManager.clearFocus()
+                    viewModel.saveDraft(onSaved = closeEditorToList)
                 },
                 onDelete = {
-                    viewModel.deleteDraftAlarm {
-                        navController.popBackStack()
-                    }
+                    focusManager.clearFocus()
+                    viewModel.deleteDraftAlarm(onDeleted = closeEditorToList)
                 },
                 onOpenRingtonePicker = {
+                    focusManager.clearFocus()
                     viewModel.stopPreview()
                     viewModel.refreshSystemRingtones()
-                    navController.navigate(AlarmRoutes.RINGTONE_PICKER)
+                    navController.navigate(AlarmRoutes.RINGTONE_PICKER) {
+                        launchSingleTop = true
+                    }
                 },
                 onTogglePreview = {
                     viewModel.togglePreview(draft.ringtoneUri, draft.volume)
@@ -184,6 +211,7 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onSetRepeatMask = { viewModel.setDraftRepeatMask(it) },
                 onLabelChange = { viewModel.updateDraftLabel(it) },
                 onVolumeChange = { viewModel.updateDraftVolume(it) },
+                onFadeInEnabledChange = { viewModel.updateDraftFadeInEnabled(it) },
                 onFadeInChange = { viewModel.updateDraftFadeIn(it) },
                 onVibrationEnabledChange = { viewModel.updateDraftVibrationEnabled(it) },
                 onVibrationPatternChange = { viewModel.updateDraftVibrationPattern(it) },

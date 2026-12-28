@@ -19,8 +19,8 @@ data class AlarmSettings(
     val use24HourFormat: Boolean = true,
     val weekStartsOnMonday: Boolean = false,
     val defaultSnoozeMinutes: Int = 5,
-    val defaultFadeInSeconds: Int = 30,
-    val defaultVibrationPattern: VibrationPattern = VibrationPattern.STANDARD,
+    val defaultFadeInSeconds: Int = 0,
+    val defaultVibrationPattern: VibrationPattern = VibrationPattern.NONE,
     val volumeButtonAction: VolumeButtonAction = VolumeButtonAction.SNOOZE,
     val showUpcomingNotification: Boolean = true
 )
@@ -41,8 +41,10 @@ class SettingsDataStore(private val context: Context) {
             use24HourFormat = prefs[Keys.USE_24H] ?: true,
             weekStartsOnMonday = prefs[Keys.WEEK_STARTS_MONDAY] ?: false,
             defaultSnoozeMinutes = prefs[Keys.DEFAULT_SNOOZE_MIN] ?: 5,
-            defaultFadeInSeconds = prefs[Keys.DEFAULT_FADE_IN_SEC] ?: 30,
-            defaultVibrationPattern = VibrationPattern.fromKey(prefs[Keys.DEFAULT_VIB_PATTERN]),
+            defaultFadeInSeconds = prefs[Keys.DEFAULT_FADE_IN_SEC] ?: 0,
+            defaultVibrationPattern = prefs[Keys.DEFAULT_VIB_PATTERN]?.let {
+                VibrationPattern.fromKey(it)
+            } ?: VibrationPattern.NONE,
             volumeButtonAction = VolumeButtonAction.fromKey(prefs[Keys.VOLUME_BTN_ACTION]),
             showUpcomingNotification = prefs[Keys.SHOW_UPCOMING_NOTIF] ?: true
         )

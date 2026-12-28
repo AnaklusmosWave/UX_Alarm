@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -97,6 +98,7 @@ fun AlarmEditorScreen(
     onSetRepeatMask: (Int) -> Unit,
     onLabelChange: (String) -> Unit,
     onVolumeChange: (Float) -> Unit,
+    onFadeInEnabledChange: (Boolean) -> Unit,
     onFadeInChange: (Int) -> Unit,
     onVibrationEnabledChange: (Boolean) -> Unit,
     onVibrationPatternChange: (VibrationPattern) -> Unit,
@@ -371,32 +373,60 @@ fun AlarmEditorScreen(
                         ),
                         modifier = Modifier.testTag("editor_volume_slider")
                     )
+                }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.field_fade_in),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val fadeOptions = listOf(
-                        0 to stringResource(R.string.fade_off),
-                        15 to stringResource(R.string.fade_15s),
-                        30 to stringResource(R.string.fade_30s),
-                        60 to stringResource(R.string.fade_60s)
-                    )
+                // Fade-In Volume Card (standalone toggle matching Vibration & Snooze)
+                val fadeInEnabled = draft.fadeInSeconds > 0
+                EditorSectionCard {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        fadeOptions.forEach { (sec, label) ->
-                            SelectionChip(
-                                label = label,
-                                selected = draft.fadeInSeconds == sec,
-                                onClick = { onFadeInChange(sec) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.GraphicEq,
+                                contentDescription = null,
+                                tint = IndigoLight,
+                                modifier = Modifier.size(20.dp)
                             )
+                            Text(
+                                text = stringResource(R.string.field_fade_in),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                        }
+                        AlarmSwitch(
+                            checked = fadeInEnabled,
+                            onCheckedChange = onFadeInEnabledChange,
+                            contentDescriptionText = stringResource(R.string.field_fade_in),
+                            modifier = Modifier.testTag("editor_fade_in_switch")
+                        )
+                    }
+
+                    AnimatedVisibility(visible = fadeInEnabled) {
+                        val fadeOptions = listOf(
+                            15 to stringResource(R.string.fade_15s),
+                            30 to stringResource(R.string.fade_30s),
+                            60 to stringResource(R.string.fade_60s)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            fadeOptions.forEach { (sec, label) ->
+                                SelectionChip(
+                                    label = label,
+                                    selected = draft.fadeInSeconds == sec,
+                                    onClick = { onFadeInChange(sec) }
+                                )
+                            }
                         }
                     }
                 }

@@ -79,10 +79,10 @@ data class AlarmEntity(
     val ringtoneTitle: String = "預設鬧鐘鈴聲",
     val ringtoneSource: String = RingtoneSource.SYSTEM.name,
     val volume: Float = 0.85f,
-    val fadeInSeconds: Int = 30,
-    val vibrationEnabled: Boolean = true,
-    val vibrationPattern: String = VibrationPattern.STANDARD.name,
-    val snoozeEnabled: Boolean = true,
+    val fadeInSeconds: Int = 0,
+    val vibrationEnabled: Boolean = false,
+    val vibrationPattern: String = VibrationPattern.NONE.name,
+    val snoozeEnabled: Boolean = false,
     val snoozeDurationMinutes: Int = 5,
     val snoozeMaxCount: Int = 3
 ) {
