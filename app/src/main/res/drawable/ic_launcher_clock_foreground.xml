@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Index 0: Static dial face -->
+    <item android:drawable="@drawable/ic_clock_dial" />
+    <!-- Index 1: Dynamic hour hand -->
+    <item>
+        <rotate
+            android:drawable="@drawable/ic_clock_hour_hand"
+            android:fromDegrees="0"
+            android:pivotX="50%"
+            android:pivotY="50%"
+            android:toDegrees="360" />
+    </item>
+    <!-- Index 2: Dynamic minute hand -->
+    <item>
+        <rotate
+            android:drawable="@drawable/ic_clock_minute_hand"
+            android:fromDegrees="0"
+            android:pivotX="50%"
+            android:pivotY="50%"
+            android:toDegrees="360" />
+    </item>
+    <!-- Index 3: Center pivot cap -->
+    <item android:drawable="@drawable/ic_clock_center_pin" />
+</layer-list>
