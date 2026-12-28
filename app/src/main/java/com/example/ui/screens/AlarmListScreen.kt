@@ -227,7 +227,7 @@ fun AlarmListScreen(
                     onClick = onAddClick,
                     shape = CircleShape,
                     containerColor = IndigoPrimary,
-                    contentColor = Color.White,
+                    contentColor = TextPrimary,
                     elevation = FloatingActionButtonDefaults.elevation(
                         defaultElevation = 8.dp,
                         pressedElevation = 12.dp

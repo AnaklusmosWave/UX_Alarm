@@ -379,7 +379,7 @@ fun AlarmEditorScreen(
                         onValueChange = onVolumeChange,
                         valueRange = 0.1f..1.0f,
                         colors = SliderDefaults.colors(
-                            thumbColor = Color.White,
+                            thumbColor = TextPrimary,
                             activeTrackColor = IndigoPrimary,
                             inactiveTrackColor = ObsidianTrackOff
                         ),
@@ -689,7 +689,7 @@ fun SelectionChip(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) Color.White else TextSecondary,
+            color = if (selected) TextPrimary else TextSecondary,
             maxLines = 1
         )
     }

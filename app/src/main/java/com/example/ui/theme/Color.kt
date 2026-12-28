@@ -18,7 +18,7 @@ val IndigoContainer = Color(0xFF1D2A3D)
 val IndigoContainerMuted = Color(0xFF131C29)
 
 // Text Hierarchy
-val TextPrimary = Color(0xFFF4F4F8)
+val TextPrimary = Color(0xFFD0D0D0)
 val TextSecondary = Color(0xFFB4B4C6)
 val TextMuted = Color(0xFF68687A)
 val TextDimDisabled = Color(0xFF565666)

@@ -468,7 +468,7 @@ private fun SlideToDismissBar(
             Icon(
                 imageVector = Icons.Rounded.AlarmOff,
                 contentDescription = text,
-                tint = Color.White,
+                tint = TextPrimary,
                 modifier = Modifier.size(26.dp)
             )
         }

@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 
 private val AmoledIndigoColorScheme = darkColorScheme(
     primary = IndigoPrimary,
-    onPrimary = Color.White,
+    onPrimary = TextPrimary,
     primaryContainer = IndigoContainer,
     onPrimaryContainer = IndigoLight,
     secondary = IndigoLight,
@@ -18,11 +18,14 @@ private val AmoledIndigoColorScheme = darkColorScheme(
     secondaryContainer = IndigoContainerMuted,
     onSecondaryContainer = IndigoLight,
     tertiary = IndigoGlow,
-    onTertiary = Color.White,
+    onTertiary = TextPrimary,
     background = AmoledBlack,
     onBackground = TextPrimary,
     surface = AmoledBlack,
     onSurface = TextPrimary,
+    inverseSurface = TextPrimary,
+    inverseOnSurface = AmoledBlack,
+    inversePrimary = IndigoPrimary,
     surfaceVariant = ObsidianElevated,
     onSurfaceVariant = TextMuted,
     surfaceContainerLowest = AmoledBlack,
@@ -33,7 +36,7 @@ private val AmoledIndigoColorScheme = darkColorScheme(
     outline = ObsidianTrackOff,
     outlineVariant = ObsidianOutline,
     error = ErrorRed,
-    onError = Color.White,
+    onError = TextPrimary,
     errorContainer = ErrorContainer,
     onErrorContainer = Color(0xFFFCA5A5)
 )

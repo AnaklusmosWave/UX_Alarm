@@ -46,7 +46,7 @@ fun AlarmSwitch(
         label = "switch_track"
     )
     val thumbColor by animateColorAsState(
-        targetValue = if (checked) Color.White else TextPrimary.copy(alpha = 0.72f),
+        targetValue = if (checked) TextPrimary else TextPrimary.copy(alpha = 0.72f),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "switch_thumb"
     )

@@ -154,7 +154,7 @@ fun RingtonePickerScreen(
                         shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = IndigoPrimary,
-                            contentColor = Color.White
+                            contentColor = TextPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
