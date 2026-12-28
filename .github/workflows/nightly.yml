@@ -40,30 +40,58 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK components
+      - name: Set up Android SDK & install components
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools"
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "::error::Android SDK directory not found at $SDK_ROOT"
+            exit 1
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
+          # Locate newest sdkmanager from pre-installed cmdline-tools
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1 || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "cmdline-tools not found; downloading commandlinetools-linux-latest..."
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            TMP_ZIP="$RUNNER_TEMP/cmdline-tools.zip"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o "$TMP_ZIP"
+            unzip -q "$TMP_ZIP" -d "$SDK_ROOT/cmdline-tools"
+            mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            rm -f "$TMP_ZIP"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "Using sdkmanager: $SDKMANAGER"
+
+          # Accept SDK licenses safely without triggering pipefail SIGPIPE
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          set -o pipefail
+
+          SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null || true)"
 
           # Install matching Android platform (handle both android-37.0 and android-37 naming)
-          if sdkmanager --list | grep -qE "platforms;android-${COMPILE_SDK}\.0(\s|$)"; then
-            sdkmanager "platforms;android-${COMPILE_SDK}.0"
+          if printf '%s\n' "$SDK_LIST" | grep -qE "platforms;android-${COMPILE_SDK}\.0([[:space:]]|$)"; then
+            PLATFORM_PKG="platforms;android-${COMPILE_SDK}.0"
           else
-            sdkmanager "platforms;android-${COMPILE_SDK}"
+            PLATFORM_PKG="platforms;android-${COMPILE_SDK}"
           fi
 
-          # Install matching build-tools (prefer COMPILE_SDK.x, fallback to latest stable)
-          BT_PKG="$(sdkmanager --list | awk '{print $1}' | grep -E "^build-tools;${COMPILE_SDK}\.[0-9]+\.[0-9]+$" | sort -V | tail -n1 || true)"
+          # Prefer build-tools matching COMPILE_SDK.x, fallback to newest stable
+          BT_PKG="$(printf '%s\n' "$SDK_LIST" | awk '{print $1}' | grep -E "^build-tools;${COMPILE_SDK}\.[0-9]+\.[0-9]+$" | sort -V | tail -n1 || true)"
           if [ -z "$BT_PKG" ]; then
-            BT_PKG="$(sdkmanager --list | awk '{print $1}' | grep -E "^build-tools;[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n1)"
+            BT_PKG="$(printf '%s\n' "$SDK_LIST" | awk '{print $1}' | grep -E "^build-tools;[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n1)"
           fi
-          echo "Installing $BT_PKG"
-          sdkmanager "$BT_PKG"
+
+          echo "Installing platform-tools, ${PLATFORM_PKG}, ${BT_PKG}"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "$PLATFORM_PKG" "$BT_PKG"
 
       - name: Set up Gradle with cache
         uses: gradle/actions/setup-gradle@v4
@@ -159,7 +187,7 @@ jobs:
 
           if [ "$BUILD_MODE" = "release" ]; then
             ./gradlew --no-daemon :app:assembleRelease
-            RAW_APK="$(find app/build/outputs/apk/release -maxdepth 2 -name '*.apk' | head -n1)"
+            RAW_APK="$(find app/build/outputs/apk/release -maxdepth 2 -name '*.apk' | sed -n '1p')"
             if [ -z "$RAW_APK" ] || [ ! -s "$RAW_APK" ]; then
               echo "::error::Release APK output not found."
               exit 1
@@ -184,7 +212,7 @@ jobs:
               "$ALIGNED_TMP"
           else
             ./gradlew --no-daemon :app:assembleDebug
-            RAW_APK="$(find app/build/outputs/apk/debug -maxdepth 2 -name '*.apk' | head -n1)"
+            RAW_APK="$(find app/build/outputs/apk/debug -maxdepth 2 -name '*.apk' | sed -n '1p')"
             if [ -z "$RAW_APK" ] || [ ! -s "$RAW_APK" ]; then
               echo "::error::Debug APK output not found."
               exit 1
@@ -202,7 +230,7 @@ jobs:
           "$APKSIGNER" verify --verbose --min-sdk-version "$MIN_SDK" --print-certs "$OUT_APK"
 
           echo "=== Inspect APK metadata ==="
-          "$AAPT2" dump badging "$OUT_APK" | head -n 40
+          "$AAPT2" dump badging "$OUT_APK" | sed -n '1,40p'
 
           echo "=== Generate SHA-256 checksum ==="
           (cd dist && sha256sum "$OUT_NAME" > "${OUT_NAME}.sha256")
