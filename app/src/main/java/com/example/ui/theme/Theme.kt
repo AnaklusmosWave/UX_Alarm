@@ -5,41 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-
-private val AmoledIndigoColorScheme = darkColorScheme(
-    primary = IndigoPrimary,
-    onPrimary = TextPrimary,
-    primaryContainer = IndigoContainer,
-    onPrimaryContainer = IndigoLight,
-    secondary = IndigoLight,
-    onSecondary = AmoledBlack,
-    secondaryContainer = IndigoContainerMuted,
-    onSecondaryContainer = IndigoLight,
-    tertiary = IndigoGlow,
-    onTertiary = TextPrimary,
-    background = AmoledBlack,
-    onBackground = TextPrimary,
-    surface = AmoledBlack,
-    onSurface = TextPrimary,
-    inverseSurface = TextPrimary,
-    inverseOnSurface = AmoledBlack,
-    inversePrimary = IndigoPrimary,
-    surfaceVariant = ObsidianElevated,
-    onSurfaceVariant = TextMuted,
-    surfaceContainerLowest = AmoledBlack,
-    surfaceContainerLow = ObsidianCard,
-    surfaceContainer = ObsidianCard,
-    surfaceContainerHigh = ObsidianElevated,
-    surfaceContainerHighest = ObsidianHighest,
-    outline = ObsidianTrackOff,
-    outlineVariant = ObsidianOutline,
-    error = ErrorRed,
-    onError = TextPrimary,
-    errorContainer = ErrorContainer,
-    onErrorContainer = Color(0xFFFCA5A5)
-)
 
 private val AlarmShapes = Shapes(
     small = RoundedCornerShape(12.dp),
@@ -50,12 +19,53 @@ private val AlarmShapes = Shapes(
 
 @Composable
 fun AmoledAlarmTheme(
+    foregroundColorHex: String = DefaultTextPrimaryHex,
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = AmoledIndigoColorScheme,
-        typography = AlarmTypography,
-        shapes = AlarmShapes,
-        content = content
-    )
+    val primaryTextColor = remember(foregroundColorHex) {
+        parseHexColorOrDefault(foregroundColorHex)
+    }
+    val colorScheme = remember(primaryTextColor) {
+        darkColorScheme(
+            primary = IndigoPrimary,
+            onPrimary = primaryTextColor,
+            primaryContainer = IndigoContainer,
+            onPrimaryContainer = IndigoLight,
+            secondary = IndigoLight,
+            onSecondary = AmoledBlack,
+            secondaryContainer = IndigoContainerMuted,
+            onSecondaryContainer = IndigoLight,
+            tertiary = IndigoGlow,
+            onTertiary = primaryTextColor,
+            background = AmoledBlack,
+            onBackground = primaryTextColor,
+            surface = AmoledBlack,
+            onSurface = primaryTextColor,
+            inverseSurface = primaryTextColor,
+            inverseOnSurface = AmoledBlack,
+            inversePrimary = IndigoPrimary,
+            surfaceVariant = ObsidianElevated,
+            onSurfaceVariant = TextMuted,
+            surfaceContainerLowest = AmoledBlack,
+            surfaceContainerLow = ObsidianCard,
+            surfaceContainer = ObsidianCard,
+            surfaceContainerHigh = ObsidianElevated,
+            surfaceContainerHighest = ObsidianHighest,
+            outline = ObsidianTrackOff,
+            outlineVariant = ObsidianOutline,
+            error = ErrorRed,
+            onError = primaryTextColor,
+            errorContainer = ErrorContainer,
+            onErrorContainer = Color(0xFFFCA5A5)
+        )
+    }
+
+    CompositionLocalProvider(LocalTextPrimary provides primaryTextColor) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AlarmTypography,
+            shapes = AlarmShapes,
+            content = content
+        )
+    }
 }

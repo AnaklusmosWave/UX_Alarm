@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.ui.theme.DefaultTextPrimaryHex
+import com.example.ui.theme.normalizeHexColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,7 +25,8 @@ data class AlarmSettings(
     val defaultVibrationPattern: VibrationPattern = VibrationPattern.NONE,
     val volumeButtonAction: VolumeButtonAction = VolumeButtonAction.SNOOZE,
     val showUpcomingNotification: Boolean = true,
-    val swipeThresholdPercent: Int = 90
+    val swipeThresholdPercent: Int = 70,
+    val primaryTextColorHex: String = DefaultTextPrimaryHex
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -36,6 +39,7 @@ class SettingsDataStore(private val context: Context) {
         val VOLUME_BTN_ACTION = stringPreferencesKey("volume_button_action")
         val SHOW_UPCOMING_NOTIF = booleanPreferencesKey("show_upcoming_notification")
         val SWIPE_THRESHOLD_PERCENT = intPreferencesKey("swipe_threshold_percent")
+        val PRIMARY_TEXT_COLOR_HEX = stringPreferencesKey("primary_text_color_hex")
     }
 
     val settingsFlow: Flow<AlarmSettings> = context.alarmPrefsDataStore.data.map { prefs ->
@@ -49,7 +53,10 @@ class SettingsDataStore(private val context: Context) {
             } ?: VibrationPattern.NONE,
             volumeButtonAction = VolumeButtonAction.fromKey(prefs[Keys.VOLUME_BTN_ACTION]),
             showUpcomingNotification = prefs[Keys.SHOW_UPCOMING_NOTIF] ?: true,
-            swipeThresholdPercent = (prefs[Keys.SWIPE_THRESHOLD_PERCENT] ?: 90).coerceIn(30, 95)
+            swipeThresholdPercent = (prefs[Keys.SWIPE_THRESHOLD_PERCENT] ?: 70).coerceIn(30, 95),
+            primaryTextColorHex = prefs[Keys.PRIMARY_TEXT_COLOR_HEX]
+                ?.let { normalizeHexColor(it) }
+                ?: DefaultTextPrimaryHex
         )
     }
 
@@ -83,5 +90,10 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setSwipeThresholdPercent(percent: Int) {
         context.alarmPrefsDataStore.edit { it[Keys.SWIPE_THRESHOLD_PERCENT] = percent.coerceIn(30, 95) }
+    }
+
+    suspend fun setPrimaryTextColorHex(hex: String) {
+        val normalized = normalizeHexColor(hex) ?: DefaultTextPrimaryHex
+        context.alarmPrefsDataStore.edit { it[Keys.PRIMARY_TEXT_COLOR_HEX] = normalized }
     }
 }

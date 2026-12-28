@@ -112,7 +112,7 @@ class AlarmRingActivity : ComponentActivity() {
         use24Hour = initialSettings.use24HourFormat
 
         setContent {
-            AmoledAlarmTheme {
+            AmoledAlarmTheme(foregroundColorHex = initialSettings.primaryTextColorHex) {
                 val ringState by AlarmRingService.activeRingState.collectAsStateWithLifecycle()
                 LaunchedEffect(ringState) {
                     // Close overlay automatically once dismissed/snoozed from notification or service

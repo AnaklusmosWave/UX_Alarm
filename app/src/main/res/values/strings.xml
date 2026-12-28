@@ -80,6 +80,10 @@
     <string name="settings_week_start">每週起始日</string>
     <string name="settings_week_sun">週日</string>
     <string name="settings_week_mon">週一</string>
+    <string name="settings_text_color_title">文字與圖示顏色</string>
+    <string name="settings_text_color_desc">自訂原本白色的時間、標題與按鈕色彩</string>
+    <string name="settings_text_color_hex_hint">輸入色碼（例：#D0D0D0）</string>
+    <string name="settings_text_color_apply">套用</string>
 
     <string name="settings_section_defaults">預設鬧鐘行為</string>
     <string name="settings_default_snooze">預設貪睡間隔</string>

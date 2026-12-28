@@ -486,6 +486,10 @@ class AlarmViewModel(
         viewModelScope.launch { repository.setSwipeThresholdPercent(percent) }
     }
 
+    fun setPrimaryTextColorHex(hex: String) {
+        viewModelScope.launch { repository.setPrimaryTextColorHex(hex) }
+    }
+
     override fun onCleared() {
         previewPlayer.stop()
         VibrationHelper.stop(getApplication())

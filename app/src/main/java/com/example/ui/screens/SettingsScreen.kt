@@ -34,10 +34,15 @@ import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -53,10 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -79,7 +89,17 @@ import com.example.ui.theme.SuccessTeal
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.normalizeHexColor
+import com.example.ui.theme.parseHexColorOrDefault
 import kotlin.math.roundToInt
+
+private val TEXT_COLOR_PRESETS = listOf(
+    "#FFFFFF",
+    "#D0D0D0",
+    "#B0B0B0",
+    "#D8CBB8",
+    "#B8C8DC"
+)
 
 @Composable
 fun SettingsScreen(
@@ -92,7 +112,8 @@ fun SettingsScreen(
     onSetDefaultVibration: (VibrationPattern) -> Unit,
     onSetVolumeButtonAction: (VolumeButtonAction) -> Unit,
     onSetShowUpcomingNotif: (Boolean) -> Unit,
-    onSetSwipeThresholdPercent: (Int) -> Unit
+    onSetSwipeThresholdPercent: (Int) -> Unit,
+    onSetPrimaryTextColorHex: (String) -> Unit
 ) {
     BackHandler { onBack() }
 
@@ -207,6 +228,183 @@ fun SettingsScreen(
                             selected = settings.weekStartsOnMonday,
                             onClick = { onSetWeekStartsMonday(true) }
                         )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = ObsidianOutline
+                    )
+
+                    val focusManager = LocalFocusManager.current
+                    var hexInput by remember(settings.primaryTextColorHex) {
+                        mutableStateOf(settings.primaryTextColorHex)
+                    }
+                    val normalizedInput = normalizeHexColor(hexInput)
+                    val isValidHex = normalizedInput != null
+                    val currentColor = parseHexColorOrDefault(settings.primaryTextColorHex)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_text_color_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_text_color_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextMuted
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(currentColor)
+                                    .border(1.dp, ObsidianOutline, CircleShape)
+                            )
+                            Text(
+                                text = settings.primaryTextColorHex,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = IndigoLight
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TEXT_COLOR_PRESETS.forEach { hex ->
+                            val swatchColor = parseHexColorOrDefault(hex)
+                            val selected = settings.primaryTextColorHex.equals(hex, ignoreCase = true)
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        focusManager.clearFocus()
+                                        hexInput = hex
+                                        onSetPrimaryTextColorHex(hex)
+                                    }
+                                    .testTag("settings_color_preset_${hex.removePrefix("#")}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(swatchColor)
+                                        .border(
+                                            width = if (selected) 2.5.dp else 1.dp,
+                                            color = if (selected) IndigoLight else ObsidianOutline,
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = hex,
+                                            tint = AmoledBlack,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = hexInput,
+                            onValueChange = { raw ->
+                                if (raw.length <= 7) {
+                                    hexInput = raw.uppercase()
+                                }
+                            },
+                            singleLine = true,
+                            isError = hexInput.isNotBlank() && !isValidHex,
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.settings_text_color_hex_hint),
+                                    color = TextMuted
+                                )
+                            },
+                            leadingIcon = {
+                                val preview = normalizedInput?.let { parseHexColorOrDefault(it) } ?: Color.Transparent
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(preview)
+                                        .border(1.dp, ObsidianOutline, CircleShape)
+                                )
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    if (normalizedInput != null) {
+                                        focusManager.clearFocus()
+                                        hexInput = normalizedInput
+                                        onSetPrimaryTextColorHex(normalizedInput)
+                                    }
+                                }
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = IndigoLight,
+                                unfocusedBorderColor = ObsidianOutline,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary,
+                                cursorColor = IndigoLight
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("settings_text_color_input")
+                        )
+                        Button(
+                            onClick = {
+                                if (normalizedInput != null) {
+                                    focusManager.clearFocus()
+                                    hexInput = normalizedInput
+                                    onSetPrimaryTextColorHex(normalizedInput)
+                                }
+                            },
+                            enabled = isValidHex && !normalizedInput.equals(settings.primaryTextColorHex, ignoreCase = true),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = IndigoPrimary,
+                                contentColor = TextPrimary,
+                                disabledContainerColor = ObsidianOutline,
+                                disabledContentColor = TextMuted
+                            ),
+                            modifier = Modifier
+                                .height(54.dp)
+                                .testTag("settings_text_color_apply_btn")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_text_color_apply),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
 

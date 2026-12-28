@@ -120,4 +120,8 @@ class AlarmRepository(
     suspend fun setSwipeThresholdPercent(percent: Int) {
         settingsDataStore.setSwipeThresholdPercent(percent)
     }
+
+    suspend fun setPrimaryTextColorHex(hex: String) {
+        settingsDataStore.setPrimaryTextColorHex(hex)
+    }
 }

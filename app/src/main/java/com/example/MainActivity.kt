@@ -57,8 +57,9 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            AmoledAlarmTheme {
-                val vm: AlarmViewModel = viewModel(factory = factory)
+            val vm: AlarmViewModel = viewModel(factory = factory)
+            val settings by vm.settings.collectAsStateWithLifecycle()
+            AmoledAlarmTheme(foregroundColorHex = settings.primaryTextColorHex) {
                 AlarmAppNavHost(viewModel = vm)
             }
         }
@@ -249,7 +250,8 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onSetDefaultVibration = { viewModel.setDefaultVibrationPattern(it) },
                 onSetVolumeButtonAction = { viewModel.setVolumeButtonAction(it) },
                 onSetShowUpcomingNotif = { viewModel.setShowUpcomingNotification(it) },
-                onSetSwipeThresholdPercent = { viewModel.setSwipeThresholdPercent(it) }
+                onSetSwipeThresholdPercent = { viewModel.setSwipeThresholdPercent(it) },
+                onSetPrimaryTextColorHex = { viewModel.setPrimaryTextColorHex(it) }
             )
         }
     }
