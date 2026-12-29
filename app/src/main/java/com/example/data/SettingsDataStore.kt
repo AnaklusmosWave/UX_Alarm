@@ -27,7 +27,10 @@ data class AlarmSettings(
     val showUpcomingNotification: Boolean = true,
     val swipeThresholdPercent: Int = 70,
     val primaryTextColorHex: String = DefaultTextPrimaryHex,
-    val customTextColorHex: String = ""
+    val customTextColorHex: String = "",
+    val defaultRingtoneUri: String = "",
+    val defaultRingtoneTitle: String = "預設鬧鐘鈴聲",
+    val defaultRingtoneSource: RingtoneSource = RingtoneSource.SYSTEM
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -42,6 +45,9 @@ class SettingsDataStore(private val context: Context) {
         val SWIPE_THRESHOLD_PERCENT = intPreferencesKey("swipe_threshold_percent")
         val PRIMARY_TEXT_COLOR_HEX = stringPreferencesKey("primary_text_color_hex")
         val CUSTOM_TEXT_COLOR_HEX = stringPreferencesKey("custom_text_color_hex")
+        val DEFAULT_RINGTONE_URI = stringPreferencesKey("default_ringtone_uri")
+        val DEFAULT_RINGTONE_TITLE = stringPreferencesKey("default_ringtone_title")
+        val DEFAULT_RINGTONE_SOURCE = stringPreferencesKey("default_ringtone_source")
     }
 
     val settingsFlow: Flow<AlarmSettings> = context.alarmPrefsDataStore.data.map { prefs ->
@@ -61,7 +67,14 @@ class SettingsDataStore(private val context: Context) {
                 ?: DefaultTextPrimaryHex,
             customTextColorHex = prefs[Keys.CUSTOM_TEXT_COLOR_HEX]
                 ?.let { normalizeHexColor(it) }
-                .orEmpty()
+                .orEmpty(),
+            defaultRingtoneUri = prefs[Keys.DEFAULT_RINGTONE_URI].orEmpty(),
+            defaultRingtoneTitle = prefs[Keys.DEFAULT_RINGTONE_TITLE]
+                ?.takeIf { it.isNotBlank() }
+                ?: "預設鬧鐘鈴聲",
+            defaultRingtoneSource = runCatching {
+                RingtoneSource.valueOf(prefs[Keys.DEFAULT_RINGTONE_SOURCE] ?: RingtoneSource.SYSTEM.name)
+            }.getOrDefault(RingtoneSource.SYSTEM)
         )
     }
 
@@ -107,6 +120,14 @@ class SettingsDataStore(private val context: Context) {
         context.alarmPrefsDataStore.edit {
             it[Keys.CUSTOM_TEXT_COLOR_HEX] = normalized
             it[Keys.PRIMARY_TEXT_COLOR_HEX] = normalized
+        }
+    }
+
+    suspend fun setDefaultRingtone(uri: String, title: String, source: RingtoneSource) {
+        context.alarmPrefsDataStore.edit {
+            it[Keys.DEFAULT_RINGTONE_URI] = uri
+            it[Keys.DEFAULT_RINGTONE_TITLE] = title.ifBlank { "預設鬧鐘鈴聲" }
+            it[Keys.DEFAULT_RINGTONE_SOURCE] = source.name
         }
     }
 }

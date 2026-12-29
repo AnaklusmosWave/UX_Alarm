@@ -27,10 +27,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -96,6 +98,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSetUse24Hour: (Boolean) -> Unit,
     onSetWeekStartsMonday: (Boolean) -> Unit,
+    onOpenDefaultRingtonePicker: () -> Unit,
     onSetDefaultSnooze: (Int) -> Unit,
     onSetDefaultFadeIn: (Int) -> Unit,
     onSetDefaultVibration: (VibrationPattern) -> Unit,
@@ -444,6 +447,48 @@ fun SettingsScreen(
                 // Default alarm behaviors
                 SettingsSectionHeader(stringResource(R.string.settings_section_defaults))
                 EditorSectionCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onOpenDefaultRingtonePicker)
+                            .padding(vertical = 6.dp)
+                            .testTag("settings_default_ringtone_row"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MusicNote,
+                            contentDescription = null,
+                            tint = IndigoLight,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_default_ringtone),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = settings.defaultRingtoneTitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextMuted,
+                                maxLines = 1
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = stringResource(R.string.settings_default_ringtone),
+                            tint = TextMuted,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = ObsidianOutline
+                    )
+
                     Text(
                         text = stringResource(R.string.settings_default_snooze),
                         style = MaterialTheme.typography.titleMedium,

@@ -157,6 +157,17 @@ class AlarmViewModel(
             val rem = get(Calendar.MINUTE) % 5
             if (rem != 0) add(Calendar.MINUTE, 5 - rem)
         }
+        val effectiveUri = currentSettings.defaultRingtoneUri.ifBlank { defaultTone?.uri.orEmpty() }
+        val effectiveTitle = if (currentSettings.defaultRingtoneUri.isNotBlank()) {
+            currentSettings.defaultRingtoneTitle
+        } else {
+            defaultTone?.title ?: "預設鬧鐘鈴聲"
+        }
+        val effectiveSource = if (currentSettings.defaultRingtoneUri.isNotBlank()) {
+            currentSettings.defaultRingtoneSource
+        } else {
+            RingtoneSource.SYSTEM
+        }
         _draft.value = AlarmDraft(
             id = 0,
             hour = cal.get(Calendar.HOUR_OF_DAY),
@@ -164,9 +175,9 @@ class AlarmViewModel(
             enabled = true,
             repeatDaysMask = 0,
             label = "",
-            ringtoneUri = defaultTone?.uri.orEmpty(),
-            ringtoneTitle = defaultTone?.title ?: "預設鬧鐘鈴聲",
-            ringtoneSource = RingtoneSource.SYSTEM,
+            ringtoneUri = effectiveUri,
+            ringtoneTitle = effectiveTitle,
+            ringtoneSource = effectiveSource,
             volume = 0.85f,
             fadeInSeconds = currentSettings.defaultFadeInSeconds,
             vibrationEnabled = currentSettings.defaultVibrationPattern != VibrationPattern.NONE,
@@ -310,15 +321,26 @@ class AlarmViewModel(
     fun addQuickPreset(hour: Int, minute: Int, repeatMask: Int, label: String) {
         val currentSettings = settings.value
         val defaultTone = _systemRingtones.value.firstOrNull()
+        val effectiveUri = currentSettings.defaultRingtoneUri.ifBlank { defaultTone?.uri.orEmpty() }
+        val effectiveTitle = if (currentSettings.defaultRingtoneUri.isNotBlank()) {
+            currentSettings.defaultRingtoneTitle
+        } else {
+            defaultTone?.title ?: "預設鬧鐘鈴聲"
+        }
+        val effectiveSource = if (currentSettings.defaultRingtoneUri.isNotBlank()) {
+            currentSettings.defaultRingtoneSource
+        } else {
+            RingtoneSource.SYSTEM
+        }
         val entity = AlarmEntity(
             hour = hour,
             minute = minute,
             enabled = true,
             repeatDaysMask = repeatMask,
             label = label,
-            ringtoneUri = defaultTone?.uri.orEmpty(),
-            ringtoneTitle = defaultTone?.title ?: "預設鬧鐘鈴聲",
-            ringtoneSource = RingtoneSource.SYSTEM.name,
+            ringtoneUri = effectiveUri,
+            ringtoneTitle = effectiveTitle,
+            ringtoneSource = effectiveSource.name,
             fadeInSeconds = currentSettings.defaultFadeInSeconds,
             vibrationEnabled = currentSettings.defaultVibrationPattern != VibrationPattern.NONE,
             vibrationPattern = currentSettings.defaultVibrationPattern.name,
@@ -392,15 +414,23 @@ class AlarmViewModel(
     }
 
     // Ringtone import & preview
-    fun importCustomRingtone(uri: Uri) {
+    fun importCustomRingtone(uri: Uri, applyToDefault: Boolean = false) {
         viewModelScope.launch {
             val result = repository.importCustomRingtone(uri)
             result.onSuccess { entity ->
-                updateDraftRingtone(
-                    uri = entity.localFilePath,
-                    title = entity.displayName,
-                    source = RingtoneSource.CUSTOM
-                )
+                if (applyToDefault) {
+                    repository.setDefaultRingtone(
+                        uri = entity.localFilePath,
+                        title = entity.displayName,
+                        source = RingtoneSource.CUSTOM
+                    )
+                } else {
+                    updateDraftRingtone(
+                        uri = entity.localFilePath,
+                        title = entity.displayName,
+                        source = RingtoneSource.CUSTOM
+                    )
+                }
                 _events.emit(UiEvent.ShowMessage("已匯入：${entity.displayName}"))
             }.onFailure {
                 _events.emit(UiEvent.ShowMessage("無法匯入此音訊檔案，請改選其他檔案。"))
@@ -412,9 +442,16 @@ class AlarmViewModel(
         if (_previewingUri.value == ringtone.localFilePath) stopPreview()
         viewModelScope.launch {
             repository.deleteCustomRingtone(ringtone)
+            val fallback = _systemRingtones.value.firstOrNull()
             if (_draft.value.ringtoneUri == ringtone.localFilePath) {
-                val fallback = _systemRingtones.value.firstOrNull()
                 updateDraftRingtone(
+                    uri = fallback?.uri.orEmpty(),
+                    title = fallback?.title ?: "預設鬧鐘鈴聲",
+                    source = RingtoneSource.SYSTEM
+                )
+            }
+            if (settings.value.defaultRingtoneUri == ringtone.localFilePath) {
+                repository.setDefaultRingtone(
                     uri = fallback?.uri.orEmpty(),
                     title = fallback?.title ?: "預設鬧鐘鈴聲",
                     source = RingtoneSource.SYSTEM
@@ -492,6 +529,10 @@ class AlarmViewModel(
 
     fun saveAndApplyCustomTextColorHex(hex: String) {
         viewModelScope.launch { repository.setCustomTextColorHex(hex) }
+    }
+
+    fun setDefaultRingtone(uri: String, title: String, source: RingtoneSource) {
+        viewModelScope.launch { repository.setDefaultRingtone(uri, title, source) }
     }
 
     override fun onCleared() {

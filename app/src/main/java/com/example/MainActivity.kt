@@ -38,6 +38,7 @@ private object AlarmRoutes {
     const val ALARM_LIST = "alarm_list"
     const val ALARM_EDITOR = "alarm_editor"
     const val RINGTONE_PICKER = "ringtone_picker"
+    const val DEFAULT_RINGTONE_PICKER = "default_ringtone_picker"
     const val SETTINGS = "settings"
 }
 
@@ -245,6 +246,13 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onBack = { navController.popBackStack() },
                 onSetUse24Hour = { viewModel.setUse24HourFormat(it) },
                 onSetWeekStartsMonday = { viewModel.setWeekStartsOnMonday(it) },
+                onOpenDefaultRingtonePicker = {
+                    viewModel.stopPreview()
+                    viewModel.refreshSystemRingtones()
+                    navController.navigate(AlarmRoutes.DEFAULT_RINGTONE_PICKER) {
+                        launchSingleTop = true
+                    }
+                },
                 onSetDefaultSnooze = { viewModel.setDefaultSnoozeMinutes(it) },
                 onSetDefaultFadeIn = { viewModel.setDefaultFadeInSeconds(it) },
                 onSetDefaultVibration = { viewModel.setDefaultVibrationPattern(it) },
@@ -253,6 +261,28 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onSetSwipeThresholdPercent = { viewModel.setSwipeThresholdPercent(it) },
                 onSetPrimaryTextColorHex = { viewModel.setPrimaryTextColorHex(it) },
                 onSaveCustomTextColorHex = { viewModel.saveAndApplyCustomTextColorHex(it) }
+            )
+        }
+
+        composable(AlarmRoutes.DEFAULT_RINGTONE_PICKER) {
+            val selectedDefaultUri = settings.defaultRingtoneUri
+                .ifBlank { systemRingtones.firstOrNull()?.uri.orEmpty() }
+            RingtonePickerScreen(
+                selectedUri = selectedDefaultUri,
+                customRingtones = customRingtones,
+                systemRingtones = systemRingtones,
+                previewingUri = previewingUri,
+                onBack = {
+                    viewModel.stopPreview()
+                    navController.popBackStack()
+                },
+                onSelectRingtone = { uri, title, source ->
+                    viewModel.setDefaultRingtone(uri, title, source)
+                },
+                onImportAudioUri = { viewModel.importCustomRingtone(it, applyToDefault = true) },
+                onDeleteCustomRingtone = { viewModel.deleteCustomRingtone(it) },
+                onTogglePreview = { viewModel.togglePreview(it, 0.85f) },
+                onStopPreview = { viewModel.stopPreview() }
             )
         }
     }

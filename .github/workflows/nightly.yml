@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 env:
-  APP_NAME: AmoledAlarm
+  APP_NAME: UX-alarm
   COMPILE_SDK: "37"
   MIN_SDK: "24"
   RELEASE_TAG: nightly

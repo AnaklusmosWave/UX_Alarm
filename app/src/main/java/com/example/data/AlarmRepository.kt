@@ -128,4 +128,8 @@ class AlarmRepository(
     suspend fun setCustomTextColorHex(hex: String) {
         settingsDataStore.setCustomTextColorHex(hex)
     }
+
+    suspend fun setDefaultRingtone(uri: String, title: String, source: RingtoneSource) {
+        settingsDataStore.setDefaultRingtone(uri, title, source)
+    }
 }
