@@ -171,4 +171,25 @@ object AlarmTimeCalculator {
         val curve = 0.08f + 0.92f * (progress * progress)
         return (clampedTarget * curve).coerceIn(0.05f, clampedTarget)
     }
+
+    /**
+     * Generates a deduplicated list of (hour, minute) pairs starting at [startHour]:[startMinute]
+     * spaced by [intervalMinutes], wrapping cleanly past midnight.
+     */
+    fun computeBatchTimes(
+        startHour: Int,
+        startMinute: Int,
+        intervalMinutes: Int,
+        count: Int
+    ): List<Pair<Int, Int>> {
+        val safeStart = (startHour.coerceIn(0, 23) * 60) + startMinute.coerceIn(0, 59)
+        val safeInterval = intervalMinutes.coerceIn(1, 180)
+        val safeCount = count.coerceIn(2, 20)
+        return (0 until safeCount)
+            .map { index ->
+                val totalMinutes = (safeStart + index * safeInterval) % (24 * 60)
+                (totalMinutes / 60) to (totalMinutes % 60)
+            }
+            .distinct()
+    }
 }

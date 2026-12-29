@@ -67,6 +67,7 @@ import com.example.data.AlarmSettings
 import com.example.data.VibrationPattern
 import com.example.ui.components.AlarmSwitch
 import com.example.ui.components.AlarmWheelTimePicker
+import com.example.ui.components.BatchAlarmConfigCard
 import com.example.ui.components.WeekdayPickerRow
 import com.example.ui.theme.AmoledBlack
 import com.example.ui.theme.ErrorContainer
@@ -105,7 +106,9 @@ fun AlarmEditorScreen(
     onVibrationPatternChange: (VibrationPattern) -> Unit,
     onSnoozeEnabledChange: (Boolean) -> Unit,
     onSnoozeDurationChange: (Int) -> Unit,
-    onSnoozeMaxCountChange: (Int) -> Unit
+    onSnoozeMaxCountChange: (Int) -> Unit,
+    onBatchIntervalChange: (Int) -> Unit,
+    onBatchCountChange: (Int) -> Unit
 ) {
     BackHandler { onBack() }
 
@@ -115,6 +118,16 @@ fun AlarmEditorScreen(
         repeatDaysMask = draft.repeatDaysMask
     )
     val countdownHint = AlarmTimeCalculator.formatCountdownParts(nextTrigger)
+    val batchTimes = if (draft.isBatchMode) {
+        AlarmTimeCalculator.computeBatchTimes(
+            startHour = draft.hour,
+            startMinute = draft.minute,
+            intervalMinutes = draft.batchIntervalMinutes,
+            count = draft.batchCount
+        )
+    } else {
+        emptyList()
+    }
 
     Box(
         modifier = Modifier
@@ -149,13 +162,20 @@ fun AlarmEditorScreen(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (draft.id == 0) stringResource(R.string.editor_title_new)
-                        else stringResource(R.string.editor_title_edit),
+                        text = when {
+                            draft.isBatchMode -> stringResource(R.string.editor_title_batch)
+                            draft.id == 0 -> stringResource(R.string.editor_title_new)
+                            else -> stringResource(R.string.editor_title_edit)
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary
                     )
                     Text(
-                        text = "將於 ${countdownHint}後響鈴",
+                        text = if (draft.isBatchMode) {
+                            "共 ${batchTimes.size} 個 · 首個於 ${countdownHint}後響鈴"
+                        } else {
+                            "將於 ${countdownHint}後響鈴"
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = IndigoLight
                     )
@@ -189,6 +209,17 @@ fun AlarmEditorScreen(
                     use24Hour = settings.use24HourFormat,
                     onTimeChange = onTimeChange
                 )
+
+                if (draft.isBatchMode) {
+                    BatchAlarmConfigCard(
+                        intervalMinutes = draft.batchIntervalMinutes,
+                        count = draft.batchCount,
+                        batchTimes = batchTimes,
+                        use24HourFormat = settings.use24HourFormat,
+                        onIntervalChange = onBatchIntervalChange,
+                        onCountChange = onBatchCountChange
+                    )
+                }
 
                 // Repeat Days Card
                 EditorSectionCard {

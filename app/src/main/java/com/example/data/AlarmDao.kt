@@ -22,6 +22,9 @@ interface AlarmDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAlarm(alarm: AlarmEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAlarms(alarms: List<AlarmEntity>): List<Long>
+
     @Update
     suspend fun updateAlarm(alarm: AlarmEntity)
 

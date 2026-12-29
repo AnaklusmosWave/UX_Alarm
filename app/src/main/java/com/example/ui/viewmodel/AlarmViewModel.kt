@@ -47,7 +47,10 @@ data class AlarmDraft(
     val vibrationPattern: VibrationPattern = VibrationPattern.NONE,
     val snoozeEnabled: Boolean = false,
     val snoozeDurationMinutes: Int = 5,
-    val snoozeMaxCount: Int = 3
+    val snoozeMaxCount: Int = 3,
+    val isBatchMode: Boolean = false,
+    val batchIntervalMinutes: Int = 10,
+    val batchCount: Int = 3
 ) {
     fun toEntity(): AlarmEntity = AlarmEntity(
         id = id,
@@ -149,6 +152,15 @@ class AlarmViewModel(
 
     fun startNewAlarmDraft() {
         stopPreview()
+        _draft.value = createBaseNewAlarmDraft(isBatchMode = false)
+    }
+
+    fun startNewBatchAlarmDraft() {
+        stopPreview()
+        _draft.value = createBaseNewAlarmDraft(isBatchMode = true)
+    }
+
+    private fun createBaseNewAlarmDraft(isBatchMode: Boolean): AlarmDraft {
         val currentSettings = settings.value
         val defaultTone = _systemRingtones.value.firstOrNull()
         val cal = Calendar.getInstance().apply {
@@ -168,7 +180,7 @@ class AlarmViewModel(
         } else {
             RingtoneSource.SYSTEM
         }
-        _draft.value = AlarmDraft(
+        return AlarmDraft(
             id = 0,
             hour = cal.get(Calendar.HOUR_OF_DAY),
             minute = cal.get(Calendar.MINUTE),
@@ -184,7 +196,10 @@ class AlarmViewModel(
             vibrationPattern = currentSettings.defaultVibrationPattern,
             snoozeEnabled = false,
             snoozeDurationMinutes = currentSettings.defaultSnoozeMinutes,
-            snoozeMaxCount = 3
+            snoozeMaxCount = 3,
+            isBatchMode = isBatchMode,
+            batchIntervalMinutes = 10,
+            batchCount = 3
         )
     }
 
@@ -285,18 +300,42 @@ class AlarmViewModel(
         _draft.value = _draft.value.copy(snoozeMaxCount = count)
     }
 
+    fun updateDraftBatchInterval(minutes: Int) {
+        _draft.value = _draft.value.copy(batchIntervalMinutes = minutes.coerceIn(1, 180))
+    }
+
+    fun updateDraftBatchCount(count: Int) {
+        _draft.value = _draft.value.copy(batchCount = count.coerceIn(2, 20))
+    }
+
     fun saveDraft(onSaved: () -> Unit) {
         stopPreview()
         val current = _draft.value.copy(enabled = true)
         viewModelScope.launch {
-            repository.saveAlarm(current.toEntity())
-            _nowMillis.value = System.currentTimeMillis()
-            val trigger = AlarmTimeCalculator.computeNextTriggerMillis(
-                current.hour,
-                current.minute,
-                current.repeatDaysMask
-            )
-            val msg = "將於 ${AlarmTimeCalculator.formatCountdownParts(trigger)}後響鈴"
+            val msg = if (current.isBatchMode) {
+                val times = AlarmTimeCalculator.computeBatchTimes(
+                    startHour = current.hour,
+                    startMinute = current.minute,
+                    intervalMinutes = current.batchIntervalMinutes,
+                    count = current.batchCount
+                )
+                val baseEntity = current.toEntity()
+                val entities = times.map { (h, m) ->
+                    baseEntity.copy(id = 0, hour = h, minute = m, enabled = true)
+                }
+                val savedCount = repository.saveAlarmsBatch(entities)
+                _nowMillis.value = System.currentTimeMillis()
+                "已批次新增 $savedCount 個鬧鐘"
+            } else {
+                repository.saveAlarm(current.toEntity())
+                _nowMillis.value = System.currentTimeMillis()
+                val trigger = AlarmTimeCalculator.computeNextTriggerMillis(
+                    current.hour,
+                    current.minute,
+                    current.repeatDaysMask
+                )
+                "將於 ${AlarmTimeCalculator.formatCountdownParts(trigger)}後響鈴"
+            }
             onSaved()
             _events.tryEmit(UiEvent.ShowMessage(msg))
         }

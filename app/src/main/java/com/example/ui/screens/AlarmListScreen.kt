@@ -55,6 +55,7 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.ButtonDefaults
@@ -143,6 +144,7 @@ fun AlarmListScreen(
     selectedIds: Set<Int>,
     snackbarHostState: SnackbarHostState,
     onAddClick: () -> Unit,
+    onAddBatchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAlarmClick: (AlarmEntity) -> Unit,
     onToggleAlarm: (AlarmEntity, Boolean) -> Unit,
@@ -212,7 +214,7 @@ fun AlarmListScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 84.dp)
+                    .padding(bottom = 148.dp)
             )
         },
         floatingActionButton = {
@@ -221,26 +223,58 @@ fun AlarmListScreen(
                 enter = fadeIn(spring()),
                 exit = fadeOut(spring())
             ) {
-                FloatingActionButton(
-                    onClick = onAddClick,
-                    shape = CircleShape,
-                    containerColor = IndigoPrimary,
-                    contentColor = TextPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 8.dp,
-                        pressedElevation = 12.dp
-                    ),
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(end = 6.dp, bottom = 10.dp)
-                        .size(62.dp)
-                        .testTag("add_alarm_fab")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.cd_add_alarm),
-                        modifier = Modifier.size(30.dp)
-                    )
+                    // Permanently expanded secondary icon button for batch interval alarms
+                    Surface(
+                        onClick = onAddBatchClick,
+                        shape = CircleShape,
+                        color = ObsidianElevated,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .padding(end = 7.dp)
+                            .size(48.dp)
+                            .border(
+                                width = 1.dp,
+                                color = IndigoPrimary.copy(alpha = 0.65f),
+                                shape = CircleShape
+                            )
+                            .testTag("add_batch_alarm_fab")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.LibraryAdd,
+                                contentDescription = stringResource(R.string.cd_add_batch_alarm),
+                                tint = IndigoLight,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    FloatingActionButton(
+                        onClick = onAddClick,
+                        shape = CircleShape,
+                        containerColor = IndigoPrimary,
+                        contentColor = TextPrimary,
+                        elevation = FloatingActionButtonDefaults.elevation(
+                            defaultElevation = 8.dp,
+                            pressedElevation = 12.dp
+                        ),
+                        modifier = Modifier
+                            .size(62.dp)
+                            .testTag("add_alarm_fab")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.cd_add_alarm),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
                 }
             }
         }
@@ -359,7 +393,7 @@ fun AlarmListScreen(
                         start = 16.dp,
                         end = 16.dp,
                         top = 12.dp,
-                        bottom = 116.dp
+                        bottom = 168.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {

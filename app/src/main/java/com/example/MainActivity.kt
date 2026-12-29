@@ -156,6 +156,12 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                         launchSingleTop = true
                     }
                 },
+                onAddBatchClick = {
+                    viewModel.startNewBatchAlarmDraft()
+                    navController.navigate(AlarmRoutes.ALARM_EDITOR) {
+                        launchSingleTop = true
+                    }
+                },
                 onSettingsClick = {
                     navController.navigate(AlarmRoutes.SETTINGS) {
                         launchSingleTop = true
@@ -219,7 +225,9 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onVibrationPatternChange = { viewModel.updateDraftVibrationPattern(it) },
                 onSnoozeEnabledChange = { viewModel.updateDraftSnoozeEnabled(it) },
                 onSnoozeDurationChange = { viewModel.updateDraftSnoozeDuration(it) },
-                onSnoozeMaxCountChange = { viewModel.updateDraftSnoozeMaxCount(it) }
+                onSnoozeMaxCountChange = { viewModel.updateDraftSnoozeMaxCount(it) },
+                onBatchIntervalChange = { viewModel.updateDraftBatchInterval(it) },
+                onBatchCountChange = { viewModel.updateDraftBatchCount(it) }
             )
         }
 

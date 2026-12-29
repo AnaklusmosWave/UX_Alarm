@@ -2,6 +2,7 @@
     <string name="app_name">鬧鐘</string>
     <string name="cd_settings">設定</string>
     <string name="cd_add_alarm">新增鬧鐘</string>
+    <string name="cd_add_batch_alarm">批次新增鬧鐘</string>
     <string name="cd_back">返回</string>
     <string name="cd_delete_alarm">刪除鬧鐘</string>
     <string name="cd_play_preview">試聽鈴聲</string>
@@ -27,6 +28,17 @@
 
     <string name="editor_title_new">新增鬧鐘</string>
     <string name="editor_title_edit">編輯鬧鐘</string>
+    <string name="editor_title_batch">批次新增鬧鐘</string>
+    <string name="batch_section_title">批次設定</string>
+    <string name="batch_interval_label">間隔分鐘</string>
+    <string name="batch_count_label">建立數量</string>
+    <string name="batch_preview_title">預覽產生時間（共 %1$d 個）</string>
+    <string name="batch_unit_min">分鐘</string>
+    <string name="batch_unit_count">個</string>
+    <string name="cd_batch_interval_decrease">減少間隔分鐘</string>
+    <string name="cd_batch_interval_increase">增加間隔分鐘</string>
+    <string name="cd_batch_count_decrease">減少建立數量</string>
+    <string name="cd_batch_count_increase">增加建立數量</string>
     <string name="action_cancel">取消</string>
     <string name="action_save">儲存</string>
     <string name="action_delete">刪除</string>

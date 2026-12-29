@@ -35,6 +35,19 @@ class AlarmRepository(
         return savedId
     }
 
+    suspend fun saveAlarmsBatch(alarms: List<AlarmEntity>): Int {
+        if (alarms.isEmpty()) return 0
+        val ids = alarmDao.insertAlarms(alarms)
+        alarms.forEachIndexed { index, alarm ->
+            val persisted = alarm.copy(id = ids[index].toInt())
+            if (persisted.enabled) {
+                AlarmScheduler.scheduleAlarm(context, persisted)
+            }
+        }
+        syncUpcomingNotification()
+        return alarms.size
+    }
+
     suspend fun restoreAlarm(alarm: AlarmEntity): Long {
         val id = alarmDao.insertAlarm(alarm)
         val restored = alarm.copy(id = id.toInt())
