@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -38,9 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -68,11 +72,28 @@ fun BatchAlarmConfigCard(
     onCountChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     var intervalInput by remember { mutableStateOf(intervalMinutes.toString()) }
-    LaunchedEffect(intervalMinutes) {
-        if (intervalInput.toIntOrNull() != intervalMinutes) {
+    var isIntervalFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(intervalMinutes, isIntervalFocused) {
+        if (!isIntervalFocused && intervalInput.toIntOrNull() != intervalMinutes) {
             intervalInput = intervalMinutes.toString()
         }
+    }
+
+    var countInput by remember { mutableStateOf(count.toString()) }
+    var isCountFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(count, isCountFocused) {
+        if (!isCountFocused && countInput.toIntOrNull() != count) {
+            countInput = count.toString()
+        }
+    }
+
+    val clearInputFocus = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
     }
 
     EditorSectionCard(modifier = modifier) {
@@ -114,7 +135,10 @@ fun BatchAlarmConfigCard(
                 SelectionChip(
                     label = "${preset}m",
                     selected = intervalMinutes == preset,
-                    onClick = { onIntervalChange(preset) },
+                    onClick = {
+                        clearInputFocus()
+                        onIntervalChange(preset)
+                    },
                     modifier = Modifier.testTag("batch_interval_chip_$preset")
                 )
             }
@@ -129,7 +153,10 @@ fun BatchAlarmConfigCard(
                 icon = Icons.Rounded.Remove,
                 contentDescription = stringResource(R.string.cd_batch_interval_decrease),
                 enabled = intervalMinutes > 1,
-                onClick = { onIntervalChange((intervalMinutes - 1).coerceAtLeast(1)) },
+                onClick = {
+                    clearInputFocus()
+                    onIntervalChange((intervalMinutes - 1).coerceAtLeast(1))
+                },
                 testTag = "batch_interval_minus_btn"
             )
             OutlinedTextField(
@@ -144,7 +171,13 @@ fun BatchAlarmConfigCard(
                     }
                 },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { clearInputFocus() }
+                ),
                 textStyle = MaterialTheme.typography.titleMedium.copy(
                     color = TextPrimary,
                     fontWeight = FontWeight.SemiBold,
@@ -170,13 +203,35 @@ fun BatchAlarmConfigCard(
                 ),
                 modifier = Modifier
                     .weight(1f)
+                    .onFocusChanged { focusState ->
+                        val wasFocused = isIntervalFocused
+                        isIntervalFocused = focusState.isFocused
+                        if (wasFocused && !focusState.isFocused) {
+                            val parsed = intervalInput.toIntOrNull()
+                            when {
+                                parsed == null -> intervalInput = intervalMinutes.toString()
+                                parsed < 1 -> {
+                                    onIntervalChange(1)
+                                    intervalInput = "1"
+                                }
+                                parsed > 180 -> {
+                                    onIntervalChange(180)
+                                    intervalInput = "180"
+                                }
+                                else -> intervalInput = parsed.toString()
+                            }
+                        }
+                    }
                     .testTag("batch_interval_input")
             )
             StepperCircleButton(
                 icon = Icons.Rounded.Add,
                 contentDescription = stringResource(R.string.cd_batch_interval_increase),
                 enabled = intervalMinutes < 180,
-                onClick = { onIntervalChange((intervalMinutes + 1).coerceAtMost(180)) },
+                onClick = {
+                    clearInputFocus()
+                    onIntervalChange((intervalMinutes + 1).coerceAtMost(180))
+                },
                 testTag = "batch_interval_plus_btn"
             )
         }
@@ -204,7 +259,10 @@ fun BatchAlarmConfigCard(
                 SelectionChip(
                     label = "$preset ${stringResource(R.string.batch_unit_count)}",
                     selected = count == preset,
-                    onClick = { onCountChange(preset) },
+                    onClick = {
+                        clearInputFocus()
+                        onCountChange(preset)
+                    },
                     modifier = Modifier.testTag("batch_count_chip_$preset")
                 )
             }
@@ -219,45 +277,85 @@ fun BatchAlarmConfigCard(
                 icon = Icons.Rounded.Remove,
                 contentDescription = stringResource(R.string.cd_batch_count_decrease),
                 enabled = count > 2,
-                onClick = { onCountChange((count - 1).coerceAtLeast(2)) },
+                onClick = {
+                    clearInputFocus()
+                    onCountChange((count - 1).coerceAtLeast(2))
+                },
                 testTag = "batch_count_minus_btn"
             )
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = ObsidianElevated,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-                    .border(1.dp, ObsidianOutline, RoundedCornerShape(16.dp))
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("batch_count_value")
-                ) {
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+            OutlinedTextField(
+                value = countInput,
+                onValueChange = { raw ->
+                    val digitsOnly = raw.filter { it.isDigit() }
+                    countInput = digitsOnly
+                    digitsOnly.toLongOrNull()?.let { parsed ->
+                        if (parsed >= 2L) {
+                            onCountChange(parsed.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                        }
+                    }
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { clearInputFocus() }
+                ),
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    fontFeatureSettings = "tnum"
+                ),
+                suffix = {
                     Text(
                         text = stringResource(R.string.batch_unit_count),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
-                }
-            }
+                },
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = IndigoPrimary,
+                    unfocusedBorderColor = ObsidianOutline,
+                    focusedContainerColor = ObsidianElevated,
+                    unfocusedContainerColor = ObsidianElevated,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary,
+                    cursorColor = IndigoLight
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focusState ->
+                        val wasFocused = isCountFocused
+                        isCountFocused = focusState.isFocused
+                        if (wasFocused && !focusState.isFocused) {
+                            val parsed = countInput.toLongOrNull()
+                            when {
+                                parsed == null -> countInput = count.toString()
+                                parsed < 2L -> {
+                                    onCountChange(2)
+                                    countInput = "2"
+                                }
+                                else -> {
+                                    val safeValue = parsed.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                                    onCountChange(safeValue)
+                                    countInput = safeValue.toString()
+                                }
+                            }
+                        }
+                    }
+                    .testTag("batch_count_input")
+            )
             StepperCircleButton(
                 icon = Icons.Rounded.Add,
                 contentDescription = stringResource(R.string.cd_batch_count_increase),
-                enabled = count < 20,
-                onClick = { onCountChange((count + 1).coerceAtMost(20)) },
+                enabled = count < Int.MAX_VALUE,
+                onClick = {
+                    clearInputFocus()
+                    onCountChange(count + 1)
+                },
                 testTag = "batch_count_plus_btn"
             )
         }
@@ -274,6 +372,13 @@ fun BatchAlarmConfigCard(
             color = TextSecondary
         )
         Spacer(modifier = Modifier.height(10.dp))
+        val previewLimit = 36
+        val visibleTimes = if (batchTimes.size > previewLimit) {
+            batchTimes.take(previewLimit)
+        } else {
+            batchTimes
+        }
+        val hiddenCount = batchTimes.size - visibleTimes.size
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -281,7 +386,7 @@ fun BatchAlarmConfigCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            batchTimes.forEach { (hour, minute) ->
+            visibleTimes.forEach { (hour, minute) ->
                 val formatted = AlarmTimeCalculator.formatDisplayTime(hour, minute, use24HourFormat)
                 Surface(
                     shape = CircleShape,
@@ -299,6 +404,28 @@ fun BatchAlarmConfigCard(
                             fontFeatureSettings = "tnum"
                         ),
                         color = IndigoLight,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+            if (hiddenCount > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = ObsidianElevated,
+                    modifier = Modifier.border(
+                        width = 1.dp,
+                        color = ObsidianOutline,
+                        shape = CircleShape
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.batch_preview_more, hiddenCount),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TextSecondary,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )

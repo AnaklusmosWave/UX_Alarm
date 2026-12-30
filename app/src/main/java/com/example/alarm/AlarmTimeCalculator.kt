@@ -184,12 +184,16 @@ object AlarmTimeCalculator {
     ): List<Pair<Int, Int>> {
         val safeStart = (startHour.coerceIn(0, 23) * 60) + startMinute.coerceIn(0, 59)
         val safeInterval = intervalMinutes.coerceIn(1, 180)
-        val safeCount = count.coerceIn(2, 20)
-        return (0 until safeCount)
-            .map { index ->
-                val totalMinutes = (safeStart + index * safeInterval) % (24 * 60)
-                (totalMinutes / 60) to (totalMinutes % 60)
-            }
-            .distinct()
+        val safeCount = count.coerceAtLeast(2)
+        val maxSteps = minOf(safeCount, 24 * 60)
+        val seen = BooleanArray(24 * 60)
+        val result = ArrayList<Pair<Int, Int>>(minOf(maxSteps, 64))
+        for (index in 0 until maxSteps) {
+            val totalMinutes = (safeStart + index * safeInterval) % (24 * 60)
+            if (seen[totalMinutes]) break
+            seen[totalMinutes] = true
+            result.add((totalMinutes / 60) to (totalMinutes % 60))
+        }
+        return result
     }
 }

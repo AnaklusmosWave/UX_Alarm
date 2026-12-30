@@ -344,7 +344,7 @@ class AlarmViewModel(
     }
 
     fun updateDraftBatchCount(count: Int) {
-        _draft.value = _draft.value.copy(batchCount = count.coerceIn(2, 20))
+        _draft.value = _draft.value.copy(batchCount = count.coerceAtLeast(2))
     }
 
     fun saveDraft(onSaved: () -> Unit) {

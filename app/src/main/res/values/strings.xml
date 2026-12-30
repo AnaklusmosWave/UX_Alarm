@@ -35,6 +35,7 @@
     <string name="batch_interval_label">間隔分鐘</string>
     <string name="batch_count_label">建立數量</string>
     <string name="batch_preview_title">預覽產生時間（共 %1$d 個）</string>
+    <string name="batch_preview_more">… 還有 %1$d 個時間</string>
     <string name="batch_unit_min">分鐘</string>
     <string name="batch_unit_count">個</string>
     <string name="cd_batch_interval_decrease">減少間隔分鐘</string>
