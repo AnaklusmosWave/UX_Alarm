@@ -583,8 +583,8 @@ private fun SwipeToToggleAlarmRow(
             cardWidthPx > 0f && abs(offsetX.value) >= cardWidthPx * currentThreshold
         }
     }
-    val isTurningOn by remember { derivedStateOf { offsetX.value < -1f } }
-    val isTurningOff by remember { derivedStateOf { offsetX.value > 1f } }
+    val isTurningOn by remember { derivedStateOf { offsetX.value > 1f } }
+    val isTurningOff by remember { derivedStateOf { offsetX.value < -1f } }
 
     LaunchedEffect(isPastThreshold) {
         if (isPastThreshold) {
@@ -636,24 +636,24 @@ private fun SwipeToToggleAlarmRow(
                     shape = RoundedCornerShape(26.dp)
                 )
                 .padding(horizontal = 24.dp),
-            contentAlignment = if (isTurningOn) Alignment.CenterEnd else Alignment.CenterStart
+            contentAlignment = if (isTurningOn) Alignment.CenterStart else Alignment.CenterEnd
         ) {
             if (isTurningOn) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "開啟鬧鐘",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isPastThreshold) OnIndigoPrimary else IndigoLight
-                    )
                     Icon(
                         imageVector = Icons.Outlined.AlarmOn,
                         contentDescription = "開啟鬧鐘",
                         tint = if (isPastThreshold) OnIndigoPrimary else IndigoLight,
                         modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text = "開啟鬧鐘",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isPastThreshold) OnIndigoPrimary else IndigoLight
                     )
                 }
             } else if (isTurningOff) {
@@ -661,17 +661,17 @@ private fun SwipeToToggleAlarmRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AlarmOff,
-                        contentDescription = "關閉鬧鐘",
-                        tint = if (isPastThreshold) TextPrimary else TextSecondary,
-                        modifier = Modifier.size(24.dp)
-                    )
                     Text(
                         text = "關閉鬧鐘",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isPastThreshold) TextPrimary else TextSecondary
+                    )
+                    Icon(
+                        imageVector = Icons.Outlined.AlarmOff,
+                        contentDescription = "關閉鬧鐘",
+                        tint = if (isPastThreshold) TextPrimary else TextSecondary,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -689,8 +689,8 @@ private fun SwipeToToggleAlarmRow(
                     state = rememberDraggableState { delta ->
                         val maxDrag = cardWidthPx
                         if (maxDrag > 0f) {
-                            val minOffset = if (currentEnabled) 0f else -maxDrag
-                            val maxOffset = if (currentEnabled) maxDrag else 0f
+                            val minOffset = if (currentEnabled) -maxDrag else 0f
+                            val maxOffset = if (currentEnabled) 0f else maxDrag
                             val next = (offsetX.value + delta).coerceIn(minOffset, maxOffset)
                             coroutineScope.launch { offsetX.snapTo(next) }
                         }
