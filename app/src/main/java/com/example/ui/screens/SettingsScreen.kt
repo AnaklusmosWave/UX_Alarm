@@ -78,6 +78,7 @@ import com.example.ui.theme.IndigoLight
 import com.example.ui.theme.IndigoPrimary
 import com.example.ui.theme.ObsidianOutline
 import com.example.ui.theme.ObsidianTrackOff
+import com.example.ui.theme.OnIndigoPrimary
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -428,7 +429,7 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = IndigoPrimary,
-                                contentColor = TextPrimary,
+                                contentColor = OnIndigoPrimary,
                                 disabledContainerColor = ObsidianOutline,
                                 disabledContentColor = TextMuted
                             ),

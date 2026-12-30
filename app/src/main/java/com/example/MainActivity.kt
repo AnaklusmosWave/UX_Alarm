@@ -15,10 +15,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -60,7 +63,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: AlarmViewModel = viewModel(factory = factory)
             val settings by vm.settings.collectAsStateWithLifecycle()
-            AmoledAlarmTheme(foregroundColorHex = settings.primaryTextColorHex) {
+            val isLightMode by vm.isLightMode.collectAsStateWithLifecycle()
+            val view = LocalView.current
+            SideEffect {
+                val controller = WindowInsetsControllerCompat(window, view)
+                controller.isAppearanceLightStatusBars = isLightMode
+                controller.isAppearanceLightNavigationBars = isLightMode
+            }
+            AmoledAlarmTheme(
+                foregroundColorHex = settings.primaryTextColorHex,
+                isLightMode = isLightMode
+            ) {
                 AlarmAppNavHost(viewModel = vm)
             }
         }
@@ -80,6 +93,8 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
     val systemRingtones by viewModel.systemRingtones.collectAsStateWithLifecycle()
     val previewingUri by viewModel.previewingUri.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
+    val isLightMode by viewModel.isLightMode.collectAsStateWithLifecycle()
+    val lightModeRemainingSeconds by viewModel.lightModeRemainingSeconds.collectAsStateWithLifecycle()
 
     val focusManager = LocalFocusManager.current
     val snackbarScope = rememberCoroutineScope()
@@ -150,6 +165,9 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 nowMillis = nowMillis,
                 selectedIds = selectedIds,
                 snackbarHostState = snackbarHostState,
+                isLightMode = isLightMode,
+                lightModeRemainingSeconds = lightModeRemainingSeconds,
+                onToggleLightMode = { viewModel.toggleLightMode() },
                 onAddClick = {
                     viewModel.startNewAlarmDraft()
                     navController.navigate(AlarmRoutes.ALARM_EDITOR) {

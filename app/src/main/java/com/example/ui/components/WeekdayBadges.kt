@@ -31,9 +31,9 @@ import com.example.ui.theme.IndigoContainer
 import com.example.ui.theme.IndigoLight
 import com.example.ui.theme.ObsidianElevated
 import com.example.ui.theme.ObsidianOutline
+import com.example.ui.theme.OnIndigoPrimary
 import com.example.ui.theme.TextDimDisabled
 import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextPrimary
 
 fun orderedDayIndices(weekStartsOnMonday: Boolean): List<Int> {
     return if (weekStartsOnMonday) listOf(1, 2, 3, 4, 5, 6, 0) else listOf(0, 1, 2, 3, 4, 5, 6)
@@ -114,7 +114,7 @@ fun WeekdayPickerRow(
                 label = "day_bg_$dayIdx"
             )
             val fg by animateColorAsState(
-                targetValue = if (selected) TextPrimary else TextMuted,
+                targetValue = if (selected) OnIndigoPrimary else TextMuted,
                 label = "day_fg_$dayIdx"
             )
             val borderColor by animateColorAsState(

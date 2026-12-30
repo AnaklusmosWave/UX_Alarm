@@ -79,6 +79,7 @@ import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ObsidianElevated
 import com.example.ui.theme.ObsidianOutline
 import com.example.ui.theme.ObsidianTrackOff
+import com.example.ui.theme.OnIndigoPrimary
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -720,7 +721,7 @@ fun SelectionChip(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) TextPrimary else TextSecondary,
+            color = if (selected) OnIndigoPrimary else TextSecondary,
             maxLines = 1
         )
     }

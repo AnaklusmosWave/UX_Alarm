@@ -31,7 +31,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.ObsidianOutline
 import com.example.ui.theme.ObsidianTrackOff
-import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.OnIndigoPrimary
+import com.example.ui.theme.SwitchThumbOff
 
 @Composable
 fun AlarmSwitch(
@@ -46,7 +47,7 @@ fun AlarmSwitch(
         label = "switch_track"
     )
     val thumbColor by animateColorAsState(
-        targetValue = if (checked) TextPrimary else TextPrimary.copy(alpha = 0.72f),
+        targetValue = if (checked) OnIndigoPrimary else SwitchThumbOff,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "switch_thumb"
     )

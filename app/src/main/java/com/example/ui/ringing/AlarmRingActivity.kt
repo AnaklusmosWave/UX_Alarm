@@ -86,6 +86,7 @@ import com.example.ui.theme.IndigoLight
 import com.example.ui.theme.IndigoPrimary
 import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ObsidianOutline
+import com.example.ui.theme.OnIndigoPrimary
 import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -244,6 +245,9 @@ private fun AlarmRingingScreen(
         label = "pulse_alpha"
     )
 
+    val glowPrimary = IndigoPrimary
+    val glowSecondary = IndigoGlow
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -254,8 +258,8 @@ private fun AlarmRingingScreen(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            IndigoPrimary.copy(alpha = pulseAlpha),
-                            IndigoGlow.copy(alpha = pulseAlpha * 0.45f),
+                            glowPrimary.copy(alpha = pulseAlpha),
+                            glowSecondary.copy(alpha = pulseAlpha * 0.45f),
                             Color.Transparent
                         ),
                         center = center,
@@ -468,7 +472,7 @@ private fun SlideToDismissBar(
             Icon(
                 imageVector = Icons.Rounded.AlarmOff,
                 contentDescription = text,
-                tint = TextPrimary,
+                tint = OnIndigoPrimary,
                 modifier = Modifier.size(26.dp)
             )
         }

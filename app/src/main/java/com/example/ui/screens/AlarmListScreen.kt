@@ -48,7 +48,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.AlarmOff
 import androidx.compose.material.icons.outlined.AlarmOn
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -127,11 +129,13 @@ import com.example.ui.theme.IndigoPrimary
 import com.example.ui.theme.ObsidianCard
 import com.example.ui.theme.ObsidianElevated
 import com.example.ui.theme.ObsidianOutline
+import com.example.ui.theme.OnIndigoPrimary
 import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.theme.TextDimDisabled
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -143,6 +147,9 @@ fun AlarmListScreen(
     nowMillis: Long,
     selectedIds: Set<Int>,
     snackbarHostState: SnackbarHostState,
+    isLightMode: Boolean,
+    lightModeRemainingSeconds: Int,
+    onToggleLightMode: () -> Unit,
     onAddClick: () -> Unit,
     onAddBatchClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -260,7 +267,7 @@ fun AlarmListScreen(
                         onClick = onAddClick,
                         shape = CircleShape,
                         containerColor = IndigoPrimary,
-                        contentColor = TextPrimary,
+                        contentColor = OnIndigoPrimary,
                         elevation = FloatingActionButtonDefaults.elevation(
                             defaultElevation = 8.dp,
                             pressedElevation = 12.dp
@@ -279,6 +286,7 @@ fun AlarmListScreen(
             }
         }
     ) { innerPadding ->
+        val ambientGlowColor = IndigoGlow
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -289,7 +297,7 @@ fun AlarmListScreen(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                if (nextAlarmPair != null) IndigoGlow.copy(alpha = 0.16f)
+                                if (nextAlarmPair != null) ambientGlowColor.copy(alpha = 0.16f)
                                 else Color.Transparent,
                                 Color.Transparent
                             ),
@@ -371,16 +379,66 @@ fun AlarmListScreen(
                                 color = TextSecondary,
                                 fontWeight = FontWeight.Medium
                             )
-                            IconButton(
-                                onClick = onSettingsClick,
-                                modifier = Modifier.testTag("settings_gear_button")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
-                                    contentDescription = stringResource(R.string.cd_settings),
-                                    tint = TextPrimary,
-                                    modifier = Modifier.size(25.dp)
-                                )
+                                AnimatedVisibility(visible = isLightMode) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = IndigoContainerMuted,
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .border(
+                                                width = 1.dp,
+                                                color = IndigoPrimary.copy(alpha = 0.25f),
+                                                shape = CircleShape
+                                            )
+                                            .testTag("light_mode_countdown")
+                                    ) {
+                                        Text(
+                                            text = String.format(
+                                                Locale.US,
+                                                "%02d:%02d",
+                                                lightModeRemainingSeconds.coerceAtLeast(0) / 60,
+                                                lightModeRemainingSeconds.coerceAtLeast(0) % 60
+                                            ),
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontFamily = OutfitFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = IndigoLight,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = onToggleLightMode,
+                                    modifier = Modifier.testTag("light_mode_toggle_button")
+                                ) {
+                                    Icon(
+                                        imageVector = if (isLightMode) Icons.Outlined.DarkMode
+                                        else Icons.Outlined.LightMode,
+                                        contentDescription = stringResource(
+                                            if (isLightMode) R.string.cd_switch_to_dark_mode
+                                            else R.string.cd_switch_to_light_mode
+                                        ),
+                                        tint = if (isLightMode) IndigoLight else TextPrimary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onSettingsClick,
+                                    modifier = Modifier.testTag("settings_gear_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Settings,
+                                        contentDescription = stringResource(R.string.cd_settings),
+                                        tint = TextPrimary,
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -515,7 +573,7 @@ private fun SwipeToToggleAlarmRow(
 
     val bgColor by animateColorAsState(
         targetValue = when {
-            isTurningOn && isPastThreshold -> IndigoPrimary.copy(alpha = 0.55f)
+            isTurningOn && isPastThreshold -> IndigoPrimary.copy(alpha = 0.82f)
             isTurningOn -> IndigoContainer
             isTurningOff && isPastThreshold -> ObsidianOutline.copy(alpha = 0.9f)
             isTurningOff -> ObsidianElevated
@@ -562,12 +620,12 @@ private fun SwipeToToggleAlarmRow(
                         text = "開啟鬧鐘",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isPastThreshold) TextPrimary else IndigoLight
+                        color = if (isPastThreshold) OnIndigoPrimary else IndigoLight
                     )
                     Icon(
                         imageVector = Icons.Outlined.AlarmOn,
                         contentDescription = "開啟鬧鐘",
-                        tint = if (isPastThreshold) TextPrimary else IndigoLight,
+                        tint = if (isPastThreshold) OnIndigoPrimary else IndigoLight,
                         modifier = Modifier.size(24.dp)
                     )
                 }

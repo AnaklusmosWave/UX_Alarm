@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">鬧鐘</string>
     <string name="cd_settings">設定</string>
+    <string name="cd_switch_to_light_mode">切換至亮色模式（10 分鐘後自動切回暗色）</string>
+    <string name="cd_switch_to_dark_mode">提前切回暗色模式</string>
     <string name="cd_add_alarm">新增鬧鐘</string>
     <string name="cd_add_batch_alarm">批次新增鬧鐘</string>
     <string name="cd_back">返回</string>

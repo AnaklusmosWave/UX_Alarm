@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.net.Uri
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -18,6 +19,7 @@ import com.example.data.CustomRingtoneEntity
 import com.example.data.RingtoneSource
 import com.example.data.VibrationPattern
 import com.example.data.VolumeButtonAction
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -131,6 +134,15 @@ class AlarmViewModel(
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
+    // Temporary light mode (auto-reverts to dark mode after 10 minutes)
+    private var lightModeCountdownJob: Job? = null
+    private var lightModeEndsAtElapsedMs: Long? = null
+    private val _lightModeRemainingSeconds = MutableStateFlow(0)
+    val lightModeRemainingSeconds: StateFlow<Int> = _lightModeRemainingSeconds.asStateFlow()
+    val isLightMode: StateFlow<Boolean> = _lightModeRemainingSeconds
+        .map { it > 0 }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     init {
         refreshSystemRingtones()
         // Keep countdown hero synced every 15 seconds
@@ -144,6 +156,32 @@ class AlarmViewModel(
 
     fun refreshNow() {
         _nowMillis.value = System.currentTimeMillis()
+    }
+
+    fun toggleLightMode() {
+        if (lightModeEndsAtElapsedMs != null) {
+            lightModeCountdownJob?.cancel()
+            lightModeCountdownJob = null
+            lightModeEndsAtElapsedMs = null
+            _lightModeRemainingSeconds.value = 0
+        } else {
+            val endsAt = SystemClock.elapsedRealtime() + LIGHT_MODE_DURATION_SECONDS * 1000L
+            lightModeEndsAtElapsedMs = endsAt
+            _lightModeRemainingSeconds.value = LIGHT_MODE_DURATION_SECONDS
+            lightModeCountdownJob?.cancel()
+            lightModeCountdownJob = viewModelScope.launch {
+                while (isActive) {
+                    val remainingMs = endsAt - SystemClock.elapsedRealtime()
+                    if (remainingMs <= 0L) {
+                        lightModeEndsAtElapsedMs = null
+                        _lightModeRemainingSeconds.value = 0
+                        break
+                    }
+                    _lightModeRemainingSeconds.value = ((remainingMs + 999L) / 1000L).toInt()
+                    delay(250L)
+                }
+            }
+        }
     }
 
     fun refreshSystemRingtones() {
@@ -575,9 +613,14 @@ class AlarmViewModel(
     }
 
     override fun onCleared() {
+        lightModeCountdownJob?.cancel()
         previewPlayer.stop()
         VibrationHelper.stop(getApplication())
         super.onCleared()
+    }
+
+    companion object {
+        const val LIGHT_MODE_DURATION_SECONDS = 10 * 60
     }
 
     class Factory(
