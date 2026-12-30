@@ -263,6 +263,7 @@ jobs:
         working-directory: ${{ steps.project.outputs.dir }}
         env:
           BUILD_MODE: ${{ steps.signing.outputs.build_mode }}
+          RUN_NUMBER: ${{ github.run_number }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
@@ -283,7 +284,7 @@ jobs:
               exit 1
             fi
 
-            OUT_NAME="${APP_NAME}-release.apk"
+            OUT_NAME="${APP_NAME}-b${RUN_NUMBER}-release.apk"
             ALIGNED_TMP="$RUNNER_TEMP/signing/aligned-release.apk"
             OUT_APK="dist/${OUT_NAME}"
 
@@ -310,7 +311,7 @@ jobs:
               exit 1
             fi
 
-            OUT_NAME="${APP_NAME}-debug.apk"
+            OUT_NAME="${APP_NAME}-b${RUN_NUMBER}-debug.apk"
             OUT_APK="dist/${OUT_NAME}"
             cp "$RAW_APK" "$OUT_APK"
           fi
@@ -350,7 +351,7 @@ jobs:
       - name: Upload APK and checksum artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ env.APP_NAME }}-${{ steps.signing.outputs.build_mode }}-apk
+          name: ${{ env.APP_NAME }}-b${{ github.run_number }}-${{ steps.signing.outputs.build_mode }}-apk
           path: |
             ${{ steps.project.outputs.dir }}/dist/${{ steps.package.outputs.apk_name }}
             ${{ steps.project.outputs.dir }}/dist/${{ steps.package.outputs.sha_name }}
@@ -419,8 +420,12 @@ jobs:
             if [ -n "$EXISTING_ASSETS" ]; then
               while IFS= read -r asset; do
                 if [ -n "$asset" ] && [ "$asset" != "$APK_NAME" ] && [ "$asset" != "$SHA_NAME" ]; then
-                  echo "Deleting stale asset: $asset"
-                  gh release delete-asset "$RELEASE_TAG" "$asset" --yes
+                  case "$asset" in
+                    "${APP_NAME}"-b*-*.apk|"${APP_NAME}"-b*-*.apk.sha256|"${APP_NAME}"-release.apk|"${APP_NAME}"-release.apk.sha256|"${APP_NAME}"-debug.apk|"${APP_NAME}"-debug.apk.sha256)
+                      echo "Deleting stale asset: $asset"
+                      gh release delete-asset "$RELEASE_TAG" "$asset" --yes
+                      ;;
+                  esac
                 fi
               done <<< "$EXISTING_ASSETS"
             fi
