@@ -369,6 +369,8 @@ jobs:
           SERVER_URL: ${{ github.server_url }}
           REPOSITORY: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
           DIST_DIR: ${{ steps.project.outputs.dir }}/dist
         run: |
           set -euo pipefail
@@ -377,6 +379,11 @@ jobs:
           BUILD_TIME_TAIPEI="$(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M:%S CST (UTC+8)')"
           RELEASE_TITLE="Nightly Build (#${RUN_NUMBER}) (${BUILD_MODE})"
           COMMIT_LINK="[${SHORT_SHA}](${SERVER_URL}/${REPOSITORY}/commit/${COMMIT_SHA})"
+          FULL_SHA256="$(awk '{ print $1 }' "${DIST_DIR}/${SHA_NAME}")"
+          if [ -z "$FULL_SHA256" ]; then
+            echo "::error::Failed to read SHA-256 checksum from ${DIST_DIR}/${SHA_NAME}"
+            exit 1
+          fi
 
           # Force-update the nightly git tag ref to the current commit SHA (compatible with persist-credentials: false)
           if gh api "repos/${REPOSITORY}/git/ref/tags/${RELEASE_TAG}" > /dev/null 2>&1; then
@@ -389,13 +396,15 @@ jobs:
               -f sha="$COMMIT_SHA" > /dev/null
           fi
 
-          # Strictly 4 lines of release notes
+          # Strictly 6 lines, no bold; Commit short SHA linked; sha256 & trigger in monospace
           NOTES_FILE="$RUNNER_TEMP/nightly-notes.md"
           cat <<EOF > "$NOTES_FILE"
-          - **建置時間**：${BUILD_TIME_TAIPEI}
-          - **建置模式**：${BUILD_MODE}
-          - **分支**：${REF_NAME}
-          - **Commit**：${COMMIT_LINK}
+          - 建置時間：${BUILD_TIME_TAIPEI}
+          - 建置模式：${BUILD_MODE}
+          - 分支：${REF_NAME}
+          - Commit：${COMMIT_LINK}
+          - sha256：\`${FULL_SHA256}\`
+          - trigger：\`${EVENT_NAME}\` by \`${ACTOR}\`
           EOF
 
           # Overwrite the same nightly prerelease and remove stale assets from previous filenames/modes
