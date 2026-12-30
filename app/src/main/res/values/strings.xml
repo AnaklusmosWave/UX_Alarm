@@ -101,6 +101,10 @@
     <string name="settings_light_mode_duration_title">亮色模式自動切回時間</string>
     <string name="settings_light_mode_duration_desc">切換為亮色後將於 %1$d 分鐘後自動切回暗色</string>
     <string name="settings_light_mode_duration_value">%1$d 分鐘</string>
+    <string name="settings_theme_transition_title">亮暗模式過渡時間</string>
+    <string name="settings_theme_transition_desc">切換亮色與暗色模式時的漸變動畫長度</string>
+    <string name="settings_theme_transition_value">%1$s 秒</string>
+    <string name="settings_theme_transition_instant">立即</string>
 
     <string name="settings_section_defaults">預設鬧鐘行為</string>
     <string name="settings_default_ringtone">預設鈴聲</string>

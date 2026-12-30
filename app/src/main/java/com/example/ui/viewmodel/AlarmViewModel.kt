@@ -617,6 +617,10 @@ class AlarmViewModel(
         viewModelScope.launch { repository.setLightModeDurationMinutes(minutes) }
     }
 
+    fun setThemeTransitionDurationMs(durationMs: Int) {
+        viewModelScope.launch { repository.setThemeTransitionDurationMs(durationMs) }
+    }
+
     override fun onCleared() {
         lightModeCountdownJob?.cancel()
         previewPlayer.stop()

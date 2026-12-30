@@ -15,7 +15,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,14 +64,19 @@ class MainActivity : ComponentActivity() {
             val settings by vm.settings.collectAsStateWithLifecycle()
             val isLightMode by vm.isLightMode.collectAsStateWithLifecycle()
             val view = LocalView.current
-            SideEffect {
+            LaunchedEffect(isLightMode) {
+                val midpointDelayMs = (settings.themeTransitionDurationMs / 2L).coerceAtLeast(0L)
+                if (midpointDelayMs > 0L) {
+                    kotlinx.coroutines.delay(midpointDelayMs)
+                }
                 val controller = WindowInsetsControllerCompat(window, view)
                 controller.isAppearanceLightStatusBars = isLightMode
                 controller.isAppearanceLightNavigationBars = isLightMode
             }
             AmoledAlarmTheme(
                 foregroundColorHex = settings.primaryTextColorHex,
-                isLightMode = isLightMode
+                isLightMode = isLightMode,
+                transitionDurationMs = settings.themeTransitionDurationMs
             ) {
                 AlarmAppNavHost(viewModel = vm)
             }
@@ -287,7 +291,8 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onSetSwipeThresholdPercent = { viewModel.setSwipeThresholdPercent(it) },
                 onSetPrimaryTextColorHex = { viewModel.setPrimaryTextColorHex(it) },
                 onSaveCustomTextColorHex = { viewModel.saveAndApplyCustomTextColorHex(it) },
-                onSetLightModeDurationMinutes = { viewModel.setLightModeDurationMinutes(it) }
+                onSetLightModeDurationMinutes = { viewModel.setLightModeDurationMinutes(it) },
+                onSetThemeTransitionDurationMs = { viewModel.setThemeTransitionDurationMs(it) }
             )
         }
 

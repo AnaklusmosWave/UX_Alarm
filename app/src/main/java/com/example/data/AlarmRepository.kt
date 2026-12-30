@@ -149,4 +149,8 @@ class AlarmRepository(
     suspend fun setLightModeDurationMinutes(minutes: Int) {
         settingsDataStore.setLightModeDurationMinutes(minutes)
     }
+
+    suspend fun setThemeTransitionDurationMs(durationMs: Int) {
+        settingsDataStore.setThemeTransitionDurationMs(durationMs)
+    }
 }

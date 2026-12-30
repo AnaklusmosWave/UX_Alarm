@@ -84,6 +84,7 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.normalizeHexColor
 import com.example.ui.theme.parseHexColorOrDefault
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private val TEXT_COLOR_PRESETS = listOf(
@@ -108,7 +109,8 @@ fun SettingsScreen(
     onSetSwipeThresholdPercent: (Int) -> Unit,
     onSetPrimaryTextColorHex: (String) -> Unit,
     onSaveCustomTextColorHex: (String) -> Unit,
-    onSetLightModeDurationMinutes: (Int) -> Unit
+    onSetLightModeDurationMinutes: (Int) -> Unit,
+    onSetThemeTransitionDurationMs: (Int) -> Unit
 ) {
     BackHandler { onBack() }
 
@@ -521,6 +523,100 @@ fun SettingsScreen(
                             inactiveTrackColor = ObsidianTrackOff
                         ),
                         modifier = Modifier.testTag("settings_light_duration_slider")
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = ObsidianOutline
+                    )
+
+                    var transitionSlider by remember(settings.themeTransitionDurationMs) {
+                        mutableFloatStateOf(settings.themeTransitionDurationMs.toFloat())
+                    }
+                    val currentTransitionMs = ((transitionSlider / 100f).roundToInt() * 100).coerceIn(0, 3000)
+                    val transitionDisplayText = if (currentTransitionMs == 0) {
+                        stringResource(R.string.settings_theme_transition_instant)
+                    } else {
+                        stringResource(
+                            R.string.settings_theme_transition_value,
+                            String.format(Locale.US, "%.1f", currentTransitionMs / 1000f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_theme_transition_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_theme_transition_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextMuted
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = transitionDisplayText,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = IndigoLight
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    val transitionPresets = listOf(0, 500, 1000, 1500, 2000, 3000)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        transitionPresets.forEach { ms ->
+                            val chipLabel = if (ms == 0) {
+                                stringResource(R.string.settings_theme_transition_instant)
+                            } else {
+                                stringResource(
+                                    R.string.settings_theme_transition_value,
+                                    String.format(Locale.US, "%.1f", ms / 1000f)
+                                )
+                            }
+                            SelectionChip(
+                                label = chipLabel,
+                                selected = currentTransitionMs == ms,
+                                onClick = {
+                                    transitionSlider = ms.toFloat()
+                                    onSetThemeTransitionDurationMs(ms)
+                                },
+                                modifier = Modifier.testTag("settings_transition_chip_$ms")
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Slider(
+                        value = transitionSlider,
+                        onValueChange = {
+                            transitionSlider = (((it / 100f).roundToInt() * 100).coerceIn(0, 3000)).toFloat()
+                        },
+                        onValueChangeFinished = {
+                            val snapped = ((transitionSlider / 100f).roundToInt() * 100).coerceIn(0, 3000)
+                            onSetThemeTransitionDurationMs(snapped)
+                        },
+                        valueRange = 0f..3000f,
+                        steps = 29,
+                        colors = SliderDefaults.colors(
+                            thumbColor = TextPrimary,
+                            activeTrackColor = IndigoPrimary,
+                            inactiveTrackColor = ObsidianTrackOff,
+                            activeTickColor = IndigoLight.copy(alpha = 0.4f),
+                            inactiveTickColor = TextMuted.copy(alpha = 0.25f)
+                        ),
+                        modifier = Modifier.testTag("settings_transition_slider")
                     )
                 }
 
