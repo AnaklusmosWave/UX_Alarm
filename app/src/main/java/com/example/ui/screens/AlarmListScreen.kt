@@ -120,6 +120,7 @@ import com.example.data.AlarmEntity
 import com.example.data.AlarmSettings
 import com.example.ui.components.AlarmCardWeekdayBadges
 import com.example.ui.components.AlarmSwitch
+import com.example.ui.components.AlarmToastSnackbar
 import com.example.ui.theme.AmoledBlack
 import com.example.ui.theme.ErrorContainer
 import com.example.ui.theme.ErrorRed
@@ -212,21 +213,14 @@ fun AlarmListScreen(
         AlarmTimeCalculator.findNextEnabledAlarm(alarms, nowMillis)
     }
 
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AmoledBlack),
-        containerColor = AmoledBlack,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 148.dp)
-            )
-        },
-        floatingActionButton = {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AmoledBlack),
+            containerColor = AmoledBlack,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            floatingActionButton = {
             AnimatedVisibility(
                 visible = !inSelectionMode,
                 enter = fadeIn(spring()),
@@ -552,6 +546,17 @@ fun AlarmListScreen(
                     }
                 }
             }
+        }
+    }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
+        ) { snackbarData ->
+            AlarmToastSnackbar(snackbarData = snackbarData)
         }
     }
 }
