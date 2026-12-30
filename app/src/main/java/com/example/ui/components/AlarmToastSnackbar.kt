@@ -49,7 +49,7 @@ fun AlarmToastSnackbar(
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = containerColor,
-        shadowElevation = if (isLight) 6.dp else 2.dp,
+        shadowElevation = 0.dp,
         modifier = modifier
             .widthIn(max = 328.dp)
             .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(28.dp))
