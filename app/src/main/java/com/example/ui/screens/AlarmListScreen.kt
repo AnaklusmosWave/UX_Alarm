@@ -244,7 +244,7 @@ fun AlarmListScreen(
                         onClick = onAddBatchClick,
                         shape = CircleShape,
                         color = ObsidianElevated,
-                        shadowElevation = 6.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier
                             .padding(end = 7.dp)
                             .size(48.dp)
@@ -271,8 +271,10 @@ fun AlarmListScreen(
                         containerColor = IndigoPrimary,
                         contentColor = OnIndigoPrimary,
                         elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 8.dp,
-                            pressedElevation = 12.dp
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp,
+                            focusedElevation = 0.dp,
+                            hoveredElevation = 0.dp
                         ),
                         modifier = Modifier
                             .size(62.dp)
