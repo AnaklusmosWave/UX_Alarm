@@ -289,8 +289,10 @@ jobs:
 
             "$ZIPALIGN" -f -P 16 4 "$RAW_APK" "$ALIGNED_TMP"
 
-            # Sign explicitly with v1/v2/v3 enabled; passwords passed via env: only
+            # Sign explicitly with v1/v2/v3 enabled; passwords passed via env: only.
+            # Pass --min-sdk-version 21 so apksigner always emits v1 even when app minSdk >= 24.
             "$APKSIGNER" sign \
+              --min-sdk-version 21 \
               --ks "$KEYSTORE_PATH" \
               --ks-key-alias upload \
               --ks-pass env:STORE_PASSWORD \
@@ -318,7 +320,9 @@ jobs:
 
           echo "=== Verify APK signature ==="
           if [ "$BUILD_MODE" = "release" ]; then
-            VERIFY_OUT="$("$APKSIGNER" verify --verbose --min-sdk-version "$MIN_SDK" --print-certs "$OUT_APK")"
+            # Use API 21 so apksigner verifies v1 (JAR) as well as v2 and v3.
+            # With --min-sdk-version 24+, apksigner skips v1 verification and prints false.
+            VERIFY_OUT="$("$APKSIGNER" verify --verbose --min-sdk-version 21 --print-certs "$OUT_APK")"
             echo "$VERIFY_OUT"
             for scheme in \
               "v1 scheme (JAR signing): true" \
