@@ -420,10 +420,14 @@ fun AlarmListScreen(
                                     Icon(
                                         imageVector = if (isLightMode) Icons.Outlined.DarkMode
                                         else Icons.Outlined.LightMode,
-                                        contentDescription = stringResource(
-                                            if (isLightMode) R.string.cd_switch_to_dark_mode
-                                            else R.string.cd_switch_to_light_mode
-                                        ),
+                                        contentDescription = if (isLightMode) {
+                                            stringResource(R.string.cd_switch_to_dark_mode)
+                                        } else {
+                                            stringResource(
+                                                R.string.cd_switch_to_light_mode,
+                                                settings.lightModeDurationMinutes
+                                            )
+                                        },
                                         tint = if (isLightMode) IndigoLight else TextPrimary,
                                         modifier = Modifier.size(24.dp)
                                     )

@@ -286,7 +286,8 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onSetShowUpcomingNotif = { viewModel.setShowUpcomingNotification(it) },
                 onSetSwipeThresholdPercent = { viewModel.setSwipeThresholdPercent(it) },
                 onSetPrimaryTextColorHex = { viewModel.setPrimaryTextColorHex(it) },
-                onSaveCustomTextColorHex = { viewModel.saveAndApplyCustomTextColorHex(it) }
+                onSaveCustomTextColorHex = { viewModel.saveAndApplyCustomTextColorHex(it) },
+                onSetLightModeDurationMinutes = { viewModel.setLightModeDurationMinutes(it) }
             )
         }
 

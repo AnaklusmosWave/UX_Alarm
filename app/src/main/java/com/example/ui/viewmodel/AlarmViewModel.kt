@@ -165,9 +165,10 @@ class AlarmViewModel(
             lightModeEndsAtElapsedMs = null
             _lightModeRemainingSeconds.value = 0
         } else {
-            val endsAt = SystemClock.elapsedRealtime() + LIGHT_MODE_DURATION_SECONDS * 1000L
+            val durationSeconds = settings.value.lightModeDurationMinutes.coerceIn(1, 60) * 60
+            val endsAt = SystemClock.elapsedRealtime() + durationSeconds * 1000L
             lightModeEndsAtElapsedMs = endsAt
-            _lightModeRemainingSeconds.value = LIGHT_MODE_DURATION_SECONDS
+            _lightModeRemainingSeconds.value = durationSeconds
             lightModeCountdownJob?.cancel()
             lightModeCountdownJob = viewModelScope.launch {
                 while (isActive) {
@@ -612,15 +613,15 @@ class AlarmViewModel(
         viewModelScope.launch { repository.setDefaultRingtone(uri, title, source) }
     }
 
+    fun setLightModeDurationMinutes(minutes: Int) {
+        viewModelScope.launch { repository.setLightModeDurationMinutes(minutes) }
+    }
+
     override fun onCleared() {
         lightModeCountdownJob?.cancel()
         previewPlayer.stop()
         VibrationHelper.stop(getApplication())
         super.onCleared()
-    }
-
-    companion object {
-        const val LIGHT_MODE_DURATION_SECONDS = 10 * 60
     }
 
     class Factory(

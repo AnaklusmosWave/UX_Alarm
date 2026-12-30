@@ -30,7 +30,8 @@ data class AlarmSettings(
     val customTextColorHex: String = "",
     val defaultRingtoneUri: String = "",
     val defaultRingtoneTitle: String = "預設鬧鐘鈴聲",
-    val defaultRingtoneSource: RingtoneSource = RingtoneSource.SYSTEM
+    val defaultRingtoneSource: RingtoneSource = RingtoneSource.SYSTEM,
+    val lightModeDurationMinutes: Int = 10
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -48,6 +49,7 @@ class SettingsDataStore(private val context: Context) {
         val DEFAULT_RINGTONE_URI = stringPreferencesKey("default_ringtone_uri")
         val DEFAULT_RINGTONE_TITLE = stringPreferencesKey("default_ringtone_title")
         val DEFAULT_RINGTONE_SOURCE = stringPreferencesKey("default_ringtone_source")
+        val LIGHT_MODE_DURATION_MIN = intPreferencesKey("light_mode_duration_minutes")
     }
 
     val settingsFlow: Flow<AlarmSettings> = context.alarmPrefsDataStore.data.map { prefs ->
@@ -74,7 +76,8 @@ class SettingsDataStore(private val context: Context) {
                 ?: "預設鬧鐘鈴聲",
             defaultRingtoneSource = runCatching {
                 RingtoneSource.valueOf(prefs[Keys.DEFAULT_RINGTONE_SOURCE] ?: RingtoneSource.SYSTEM.name)
-            }.getOrDefault(RingtoneSource.SYSTEM)
+            }.getOrDefault(RingtoneSource.SYSTEM),
+            lightModeDurationMinutes = (prefs[Keys.LIGHT_MODE_DURATION_MIN] ?: 10).coerceIn(1, 60)
         )
     }
 
@@ -128,6 +131,12 @@ class SettingsDataStore(private val context: Context) {
             it[Keys.DEFAULT_RINGTONE_URI] = uri
             it[Keys.DEFAULT_RINGTONE_TITLE] = title.ifBlank { "預設鬧鐘鈴聲" }
             it[Keys.DEFAULT_RINGTONE_SOURCE] = source.name
+        }
+    }
+
+    suspend fun setLightModeDurationMinutes(minutes: Int) {
+        context.alarmPrefsDataStore.edit {
+            it[Keys.LIGHT_MODE_DURATION_MIN] = minutes.coerceIn(1, 60)
         }
     }
 }

@@ -107,7 +107,8 @@ fun SettingsScreen(
     onSetShowUpcomingNotif: (Boolean) -> Unit,
     onSetSwipeThresholdPercent: (Int) -> Unit,
     onSetPrimaryTextColorHex: (String) -> Unit,
-    onSaveCustomTextColorHex: (String) -> Unit
+    onSaveCustomTextColorHex: (String) -> Unit,
+    onSetLightModeDurationMinutes: (Int) -> Unit
 ) {
     BackHandler { onBack() }
 
@@ -443,6 +444,84 @@ fun SettingsScreen(
                             )
                         }
                     }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = ObsidianOutline
+                    )
+
+                    var lightDurationSlider by remember(settings.lightModeDurationMinutes) {
+                        mutableFloatStateOf(settings.lightModeDurationMinutes.toFloat())
+                    }
+                    val currentLightDuration = lightDurationSlider.roundToInt().coerceIn(1, 60)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_light_mode_duration_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_light_mode_duration_desc,
+                                    currentLightDuration
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextMuted
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.settings_light_mode_duration_value,
+                                currentLightDuration
+                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = IndigoLight
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    val durationPresets = listOf(1, 5, 10, 15, 30, 60)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        durationPresets.forEach { min ->
+                            SelectionChip(
+                                label = stringResource(R.string.settings_light_mode_duration_value, min),
+                                selected = currentLightDuration == min,
+                                onClick = {
+                                    lightDurationSlider = min.toFloat()
+                                    onSetLightModeDurationMinutes(min)
+                                },
+                                modifier = Modifier.testTag("settings_light_duration_chip_$min")
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Slider(
+                        value = lightDurationSlider,
+                        onValueChange = { lightDurationSlider = it.roundToInt().coerceIn(1, 60).toFloat() },
+                        onValueChangeFinished = {
+                            onSetLightModeDurationMinutes(lightDurationSlider.roundToInt().coerceIn(1, 60))
+                        },
+                        valueRange = 1f..60f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = TextPrimary,
+                            activeTrackColor = IndigoPrimary,
+                            inactiveTrackColor = ObsidianTrackOff
+                        ),
+                        modifier = Modifier.testTag("settings_light_duration_slider")
+                    )
                 }
 
                 // Default alarm behaviors

@@ -145,4 +145,8 @@ class AlarmRepository(
     suspend fun setDefaultRingtone(uri: String, title: String, source: RingtoneSource) {
         settingsDataStore.setDefaultRingtone(uri, title, source)
     }
+
+    suspend fun setLightModeDurationMinutes(minutes: Int) {
+        settingsDataStore.setLightModeDurationMinutes(minutes)
+    }
 }
