@@ -41,7 +41,8 @@ data class ActiveRingState(
     val snoozeDurationMinutes: Int = 5,
     val snoozeRemaining: Int = 3,
     val canSnooze: Boolean = true,
-    val isPreview: Boolean = false
+    val isPreview: Boolean = false,
+    val flipToDismissEnabled: Boolean = false
 )
 
 class AlarmRingService : Service() {
@@ -54,6 +55,8 @@ class AlarmRingService : Service() {
     private var currentSnoozeCount: Int = 0
     private var isPreviewMode: Boolean = false
     private var audioFocusRequest: AudioFocusRequest? = null
+    private var flipDetector: FlipToDismissDetector? = null
+    private var flipSetupJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -172,6 +175,36 @@ class AlarmRingService : Service() {
         if (alarm.vibrationEnabled && alarm.patternEnum != VibrationPattern.NONE) {
             VibrationHelper.startLoop(this, alarm.patternEnum)
         }
+        startFlipDetectorIfEnabled(alarm.id)
+    }
+
+    private fun startFlipDetectorIfEnabled(expectedAlarmId: Int) {
+        stopFlipDetector()
+        flipSetupJob = scope.launch {
+            val enabled = runCatching {
+                SettingsDataStore(applicationContext).settingsFlow.first().flipToDismissEnabled
+            }.getOrDefault(true)
+            val active = _activeRingState.value ?: return@launch
+            if (active.alarmId != expectedAlarmId) return@launch
+
+            if (enabled) {
+                val detector = FlipToDismissDetector(this@AlarmRingService)
+                val started = detector.start {
+                    handleDismiss()
+                }
+                if (started) {
+                    flipDetector = detector
+                    _activeRingState.value = active.copy(flipToDismissEnabled = true)
+                }
+            }
+        }
+    }
+
+    private fun stopFlipDetector() {
+        flipSetupJob?.cancel()
+        flipSetupJob = null
+        flipDetector?.stop()
+        flipDetector = null
     }
 
     private fun startForegroundSafe(
@@ -277,7 +310,13 @@ class AlarmRingService : Service() {
     }
 
     private fun handleDismiss() {
+        stopFlipDetector()
         val alarm = currentAlarm
+        if (alarm == null && _activeRingState.value == null) {
+            finishAndStop()
+            return
+        }
+        currentAlarm = null
         val preview = isPreviewMode
         stopAudio()
         VibrationHelper.stop(this)
@@ -307,7 +346,13 @@ class AlarmRingService : Service() {
     }
 
     private fun handleSnooze() {
+        stopFlipDetector()
         val alarm = currentAlarm
+        if (alarm == null && _activeRingState.value == null) {
+            finishAndStop()
+            return
+        }
+        currentAlarm = null
         val preview = isPreviewMode
         val nextSnoozeCount = currentSnoozeCount + 1
         stopAudio()
@@ -390,6 +435,7 @@ class AlarmRingService : Service() {
     }
 
     override fun onDestroy() {
+        stopFlipDetector()
         stopAudio()
         VibrationHelper.stop(this)
         releaseWakeLock()

@@ -621,6 +621,10 @@ class AlarmViewModel(
         viewModelScope.launch { repository.setThemeTransitionDurationMs(durationMs) }
     }
 
+    fun setFlipToDismissEnabled(value: Boolean) {
+        viewModelScope.launch { repository.setFlipToDismissEnabled(value) }
+    }
+
     override fun onCleared() {
         lightModeCountdownJob?.cancel()
         previewPlayer.stop()

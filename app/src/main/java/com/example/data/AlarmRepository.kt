@@ -153,4 +153,8 @@ class AlarmRepository(
     suspend fun setThemeTransitionDurationMs(durationMs: Int) {
         settingsDataStore.setThemeTransitionDurationMs(durationMs)
     }
+
+    suspend fun setFlipToDismissEnabled(value: Boolean) {
+        settingsDataStore.setFlipToDismissEnabled(value)
+    }
 }

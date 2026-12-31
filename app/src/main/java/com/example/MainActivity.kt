@@ -292,7 +292,8 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
                 onSetPrimaryTextColorHex = { viewModel.setPrimaryTextColorHex(it) },
                 onSaveCustomTextColorHex = { viewModel.saveAndApplyCustomTextColorHex(it) },
                 onSetLightModeDurationMinutes = { viewModel.setLightModeDurationMinutes(it) },
-                onSetThemeTransitionDurationMs = { viewModel.setThemeTransitionDurationMs(it) }
+                onSetThemeTransitionDurationMs = { viewModel.setThemeTransitionDurationMs(it) },
+                onSetFlipToDismissEnabled = { viewModel.setFlipToDismissEnabled(it) }
             )
         }
 

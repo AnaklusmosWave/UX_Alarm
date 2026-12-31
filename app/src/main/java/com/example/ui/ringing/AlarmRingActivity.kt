@@ -132,6 +132,7 @@ class AlarmRingActivity : ComponentActivity() {
                         canSnooze = state.canSnooze,
                         snoozeMinutes = state.snoozeDurationMinutes,
                         isPreview = state.isPreview,
+                        flipToDismissEnabled = state.flipToDismissEnabled,
                         onSnooze = {
                             if (!state.isPreview) {
                                 Toast.makeText(
@@ -204,6 +205,7 @@ private fun AlarmRingingScreen(
     canSnooze: Boolean,
     snoozeMinutes: Int,
     isPreview: Boolean,
+    flipToDismissEnabled: Boolean,
     onSnooze: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -386,6 +388,16 @@ private fun AlarmRingingScreen(
                     text = stringResource(R.string.ring_dismiss_slide),
                     onDismiss = onDismiss
                 )
+
+                if (flipToDismissEnabled) {
+                    Text(
+                        text = stringResource(R.string.ring_flip_to_dismiss_hint),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary.copy(alpha = 0.72f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("ring_flip_dismiss_hint")
+                    )
+                }
             }
         }
     }

@@ -118,6 +118,8 @@
     <string name="volume_action_volume">調整音量</string>
     <string name="settings_swipe_threshold_title">滑動開關觸發距離</string>
     <string name="settings_swipe_threshold_desc">滑過卡片寬度 %1$d%%（剩餘約 %2$d%% 重疊）時觸發</string>
+    <string name="settings_flip_to_dismiss_title">翻面朝下關閉鬧鐘</string>
+    <string name="settings_flip_to_dismiss_desc">響鈴後將手機翻面朝下即可關閉；原本已面朝下不會自動關閉</string>
 
     <string name="settings_section_reliability">通知與可靠性</string>
     <string name="settings_upcoming_notif">顯示即將響鈴通知</string>
@@ -129,6 +131,7 @@
     <string name="settings_preview_ring_desc">立即測試全螢幕響鈴介面、鈴聲漸強與震動效果</string>
 
     <string name="ring_dismiss_slide">滑動關閉鬧鐘</string>
+    <string name="ring_flip_to_dismiss_hint">或將手機翻面朝下關閉</string>
     <string name="ring_snooze_button">貪睡 %1$d 分鐘</string>
     <string name="ring_default_label">鬧鐘</string>
     <string name="ring_snoozed_toast">已貪睡 %1$d 分鐘</string>

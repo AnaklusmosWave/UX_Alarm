@@ -110,7 +110,8 @@ fun SettingsScreen(
     onSetPrimaryTextColorHex: (String) -> Unit,
     onSaveCustomTextColorHex: (String) -> Unit,
     onSetLightModeDurationMinutes: (Int) -> Unit,
-    onSetThemeTransitionDurationMs: (Int) -> Unit
+    onSetThemeTransitionDurationMs: (Int) -> Unit,
+    onSetFlipToDismissEnabled: (Boolean) -> Unit
 ) {
     BackHandler { onBack() }
 
@@ -774,6 +775,37 @@ fun SettingsScreen(
                                 onClick = { onSetVolumeButtonAction(action) }
                             )
                         }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = ObsidianOutline
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = stringResource(R.string.settings_flip_to_dismiss_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.settings_flip_to_dismiss_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextMuted
+                            )
+                        }
+                        AlarmSwitch(
+                            checked = settings.flipToDismissEnabled,
+                            onCheckedChange = onSetFlipToDismissEnabled,
+                            contentDescriptionText = stringResource(R.string.settings_flip_to_dismiss_title),
+                            modifier = Modifier.testTag("settings_flip_to_dismiss_switch")
+                        )
                     }
 
                     HorizontalDivider(
