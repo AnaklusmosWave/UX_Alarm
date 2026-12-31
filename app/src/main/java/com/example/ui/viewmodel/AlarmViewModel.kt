@@ -65,7 +65,7 @@ data class AlarmDraft(
         ringtoneUri = ringtoneUri,
         ringtoneTitle = ringtoneTitle.ifBlank { "預設鬧鐘鈴聲" },
         ringtoneSource = ringtoneSource.name,
-        volume = volume.coerceIn(0.1f, 1.0f),
+        volume = volume.coerceIn(0.0f, 1.0f),
         fadeInSeconds = fadeInSeconds,
         vibrationEnabled = vibrationEnabled,
         vibrationPattern = vibrationPattern.name,
@@ -274,9 +274,10 @@ class AlarmViewModel(
     }
 
     fun updateDraftVolume(volume: Float) {
-        _draft.value = _draft.value.copy(volume = volume.coerceIn(0.1f, 1.0f))
+        val clamped = volume.coerceIn(0.0f, 1.0f)
+        _draft.value = _draft.value.copy(volume = clamped)
         if (_previewingUri.value != null) {
-            previewPlayer.setVolume(volume)
+            previewPlayer.setVolume(clamped)
         }
     }
 

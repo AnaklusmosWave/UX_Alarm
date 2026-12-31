@@ -456,7 +456,7 @@ fun AlarmEditorScreen(
                     Slider(
                         value = draft.volume,
                         onValueChange = onVolumeChange,
-                        valueRange = 0.1f..1.0f,
+                        valueRange = 0.0f..1.0f,
                         colors = SliderDefaults.colors(
                             thumbColor = TextPrimary,
                             activeTrackColor = IndigoPrimary,

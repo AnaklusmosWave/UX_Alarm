@@ -184,7 +184,8 @@ class RingtonePreviewPlayer(private val context: Context) {
                 )
                 setDataSource(context, uri)
                 isLooping = looping
-                setVolume(volume.coerceIn(0.05f, 1.0f), volume.coerceIn(0.05f, 1.0f))
+                val v = volume.coerceIn(0.0f, 1.0f)
+                setVolume(v, v)
                 prepare()
                 start()
             }
@@ -197,7 +198,7 @@ class RingtonePreviewPlayer(private val context: Context) {
     }
 
     fun setVolume(volume: Float) {
-        val v = volume.coerceIn(0.05f, 1.0f)
+        val v = volume.coerceIn(0.0f, 1.0f)
         runCatching { mediaPlayer?.setVolume(v, v) }
     }
 

@@ -156,20 +156,20 @@ object AlarmTimeCalculator {
 
     /**
      * Smooth exponential volume curve for gradual alarm fade-in.
-     * [elapsedMs] out of [fadeInSeconds] produces a multiplier in [0.05f..1.0f].
+     * [elapsedMs] out of [fadeInSeconds] produces a multiplier in [0.0f..1.0f].
      */
     fun computeFadeInVolume(
         targetVolume: Float,
         fadeInSeconds: Int,
         elapsedMs: Long
     ): Float {
-        val clampedTarget = targetVolume.coerceIn(0.05f, 1.0f)
-        if (fadeInSeconds <= 0) return clampedTarget
+        val clampedTarget = targetVolume.coerceIn(0.0f, 1.0f)
+        if (clampedTarget <= 0f || fadeInSeconds <= 0) return clampedTarget
         val durationMs = fadeInSeconds * 1000L
         val progress = (elapsedMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
         // Ease-in quadratic curve feels natural to human hearing
         val curve = 0.08f + 0.92f * (progress * progress)
-        return (clampedTarget * curve).coerceIn(0.05f, clampedTarget)
+        return (clampedTarget * curve).coerceIn(0.0f, clampedTarget)
     }
 
     /**

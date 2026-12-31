@@ -270,6 +270,7 @@ class AlarmRingService : Service() {
 
     private fun startAudioWithFadeIn(alarm: AlarmEntity) {
         stopAudio()
+        if (alarm.volume <= 0f) return
         requestAudioFocus()
         val uri = RingtoneHelper.resolveAlarmUri(this, alarm.ringtoneUri) ?: return
         val initialVol = AlarmTimeCalculator.computeFadeInVolume(alarm.volume, alarm.fadeInSeconds, 0L)
