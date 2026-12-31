@@ -179,6 +179,9 @@ fun AlarmListScreen(
     var fullScreenIntentGranted by remember {
         mutableStateOf(AlarmScheduler.canUseFullScreenIntent(context))
     }
+    var overlayGranted by remember {
+        mutableStateOf(AlarmScheduler.canDrawOverlays(context))
+    }
     var hasNotifPermission by remember {
         mutableStateOf(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -195,6 +198,7 @@ fun AlarmListScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 exactAlarmGranted = AlarmScheduler.canScheduleExactAlarms(context)
                 fullScreenIntentGranted = AlarmScheduler.canUseFullScreenIntent(context)
+                overlayGranted = AlarmScheduler.canDrawOverlays(context)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     hasNotifPermission = ContextCompat.checkSelfPermission(
                         context,
@@ -516,6 +520,34 @@ fun AlarmListScreen(
                                 onActionClick = {
                                     val launched = runCatching {
                                         val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                            data = "package:${context.packageName}".toUri()
+                                        }
+                                        context.startActivity(intent)
+                                    }.isSuccess
+                                    if (!launched) {
+                                        runCatching {
+                                            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                data = "package:${context.packageName}".toUri()
+                                            }
+                                            context.startActivity(fallback)
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Overlay permission prompt so alarms can jump to the foreground even while unlocked
+                    if (!overlayGranted) {
+                        item(key = "overlay_banner") {
+                            PermissionPromptBanner(
+                                icon = Icons.Outlined.WarningAmber,
+                                message = stringResource(R.string.perm_overlay_banner),
+                                actionLabel = stringResource(R.string.settings_open_system_settings),
+                                buttonTestTag = "grant_overlay_btn",
+                                onActionClick = {
+                                    val launched = runCatching {
+                                        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
                                             data = "package:${context.packageName}".toUri()
                                         }
                                         context.startActivity(intent)

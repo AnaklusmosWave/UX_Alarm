@@ -1,5 +1,6 @@
 package com.example.alarm
 
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -242,12 +243,27 @@ class AlarmRingService : Service() {
             putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
             putExtra(AlarmScheduler.EXTRA_IS_PREVIEW, isPreview)
         }
-        val fullScreenPending = PendingIntent.getActivity(
-            this,
-            alarmId.coerceAtLeast(1),
-            fullScreenIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val fullScreenPending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val creatorOptions = ActivityOptions.makeBasic()
+                .setPendingIntentCreatorBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                )
+                .toBundle()
+            PendingIntent.getActivity(
+                this,
+                alarmId.coerceAtLeast(1),
+                fullScreenIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                creatorOptions
+            )
+        } else {
+            PendingIntent.getActivity(
+                this,
+                alarmId.coerceAtLeast(1),
+                fullScreenIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
 
         val dismissPending = PendingIntent.getService(
             this,

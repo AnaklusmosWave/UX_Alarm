@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
@@ -78,6 +79,10 @@ object AlarmScheduler {
         } else {
             true
         }
+    }
+
+    fun canDrawOverlays(context: Context): Boolean {
+        return Settings.canDrawOverlays(context)
     }
 
     fun scheduleAlarm(
