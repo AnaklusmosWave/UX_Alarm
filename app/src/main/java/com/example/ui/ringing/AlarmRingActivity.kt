@@ -1,7 +1,7 @@
 package com.example.ui.ringing
 
-import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material3.Button
@@ -52,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -115,10 +115,13 @@ class AlarmRingActivity : ComponentActivity() {
         setContent {
             AmoledAlarmTheme(foregroundColorHex = initialSettings.primaryTextColorHex) {
                 val ringState by AlarmRingService.activeRingState.collectAsStateWithLifecycle()
+                var hasSeenActiveState by remember { mutableStateOf(false) }
                 LaunchedEffect(ringState) {
-                    // Close overlay automatically once dismissed/snoozed from notification or service
-                    if (ringState == null) {
-                        delay(350L)
+                    if (ringState != null) {
+                        hasSeenActiveState = true
+                    } else {
+                        // Allow brief grace window if Activity opened directly from AlarmReceiver before Service seeded state
+                        delay(if (hasSeenActiveState) 350L else 2_500L)
                         if (AlarmRingService.activeRingState.value == null) finish()
                     }
                 }
@@ -127,7 +130,6 @@ class AlarmRingActivity : ComponentActivity() {
                 if (state != null) {
                     AlarmRingingScreen(
                         label = state.label,
-                        ringtoneTitle = state.ringtoneTitle,
                         use24Hour = use24Hour,
                         canSnooze = state.canSnooze,
                         snoozeMinutes = state.snoozeDurationMinutes,
@@ -179,12 +181,15 @@ class AlarmRingActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     private fun configureLockScreenFlags() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
-            val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-            keyguard?.requestDismissKeyguard(this, null)
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(
@@ -200,7 +205,6 @@ class AlarmRingActivity : ComponentActivity() {
 @Composable
 private fun AlarmRingingScreen(
     label: String,
-    ringtoneTitle: String,
     use24Hour: Boolean,
     canSnooze: Boolean,
     snoozeMinutes: Int,
@@ -330,25 +334,6 @@ private fun AlarmRingingScreen(
                     color = TextPrimary,
                     textAlign = TextAlign.Center
                 )
-                if (ringtoneTitle.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MusicNote,
-                            contentDescription = null,
-                            tint = IndigoLight.copy(alpha = 0.75f),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = ringtoneTitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
-                        )
-                    }
-                }
             }
 
             // Bottom Controls: Snooze Pill + Slide-to-Dismiss Bar

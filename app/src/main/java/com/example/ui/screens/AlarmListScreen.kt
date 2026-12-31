@@ -176,6 +176,9 @@ fun AlarmListScreen(
     var exactAlarmGranted by remember {
         mutableStateOf(AlarmScheduler.canScheduleExactAlarms(context))
     }
+    var fullScreenIntentGranted by remember {
+        mutableStateOf(AlarmScheduler.canUseFullScreenIntent(context))
+    }
     var hasNotifPermission by remember {
         mutableStateOf(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -191,6 +194,7 @@ fun AlarmListScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 exactAlarmGranted = AlarmScheduler.canScheduleExactAlarms(context)
+                fullScreenIntentGranted = AlarmScheduler.canUseFullScreenIntent(context)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     hasNotifPermission = ContextCompat.checkSelfPermission(
                         context,
@@ -495,6 +499,34 @@ fun AlarmListScreen(
                                             data = "package:${context.packageName}".toUri()
                                         }
                                         context.startActivity(intent)
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Android 14+ full-screen intent permission prompt so alarms can pop up automatically
+                    if (!fullScreenIntentGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        item(key = "full_screen_banner") {
+                            PermissionPromptBanner(
+                                icon = Icons.Outlined.WarningAmber,
+                                message = stringResource(R.string.perm_fullscreen_banner),
+                                actionLabel = stringResource(R.string.settings_open_system_settings),
+                                buttonTestTag = "grant_fullscreen_intent_btn",
+                                onActionClick = {
+                                    val launched = runCatching {
+                                        val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                            data = "package:${context.packageName}".toUri()
+                                        }
+                                        context.startActivity(intent)
+                                    }.isSuccess
+                                    if (!launched) {
+                                        runCatching {
+                                            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                data = "package:${context.packageName}".toUri()
+                                            }
+                                            context.startActivity(fallback)
+                                        }
                                     }
                                 }
                             )

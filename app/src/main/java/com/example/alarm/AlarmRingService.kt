@@ -107,13 +107,23 @@ class AlarmRingService : Service() {
                 isPreviewMode = false
                 currentSnoozeCount = snoozeCount
 
+                // Seed initial active state synchronously so a fast-launched AlarmRingActivity stays open
+                if (_activeRingState.value == null) {
+                    _activeRingState.value = ActiveRingState(
+                        alarmId = alarmId,
+                        label = getString(R.string.ring_default_label),
+                        isPreview = false
+                    )
+                }
+
                 // Immediately show foreground notification before DB lookup to satisfy Android FGS timing rule
                 startForegroundSafe(
                     title = getString(R.string.ring_default_label),
                     content = getString(R.string.notif_channel_alarm),
                     alarmId = alarmId,
                     snoozeMinutes = 5,
-                    canSnooze = true
+                    canSnooze = true,
+                    isPreview = false
                 )
 
                 scope.launch {
@@ -157,15 +167,22 @@ class AlarmRingService : Service() {
 
         startForegroundSafe(
             title = alarm.label.ifBlank { getString(R.string.ring_default_label) },
-            content = alarm.ringtoneTitle.ifBlank { getString(R.string.ringtone_default_name) },
+            content = getString(R.string.notif_channel_alarm),
             alarmId = alarm.id,
             snoozeMinutes = alarm.snoozeDurationMinutes,
-            canSnooze = canSnooze
+            canSnooze = canSnooze,
+            isPreview = isPreview
         )
 
         // Launch full-screen ringing activity directly (also attached to fullScreenIntent)
+        wakeUpScreenBriefly()
         val ringIntent = Intent(this, AlarmRingActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
+            )
             putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarm.id)
             putExtra(AlarmScheduler.EXTRA_IS_PREVIEW, isPreview)
         }
@@ -212,11 +229,18 @@ class AlarmRingService : Service() {
         content: String,
         alarmId: Int,
         snoozeMinutes: Int,
-        canSnooze: Boolean
+        canSnooze: Boolean,
+        isPreview: Boolean = false
     ) {
         val fullScreenIntent = Intent(this, AlarmRingActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
+            )
             putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
+            putExtra(AlarmScheduler.EXTRA_IS_PREVIEW, isPreview)
         }
         val fullScreenPending = PendingIntent.getActivity(
             this,
@@ -388,6 +412,21 @@ class AlarmRingService : Service() {
             "amoled_alarm:ring_wakelock"
         ).apply {
             acquire(10 * 60 * 1000L) // max 10 min safety timeout
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun wakeUpScreenBriefly() {
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+        if (pm.isInteractive) return
+        runCatching {
+            val screenLock = pm.newWakeLock(
+                PowerManager.SCREEN_DIM_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "amoled_alarm:screen_wakeup"
+            )
+            screenLock.acquire(3_000L)
         }
     }
 

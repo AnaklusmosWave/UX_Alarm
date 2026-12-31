@@ -149,5 +149,6 @@
     <string name="am_label">上午</string>
     <string name="pm_label">下午</string>
     <string name="perm_notif_banner">尚未允許通知權限，建議開啟以確保鬧鐘提醒正常顯示。</string>
+    <string name="perm_fullscreen_banner">需要開啟全螢幕提醒權限，鬧鐘響鈴時才能主動跳出畫面。</string>
     <string name="perm_grant_action">開啟通知</string>
 </resources>

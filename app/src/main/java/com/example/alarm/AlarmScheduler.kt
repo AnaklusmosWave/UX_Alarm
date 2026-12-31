@@ -71,6 +71,15 @@ object AlarmScheduler {
         }
     }
 
+    fun canUseFullScreenIntent(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val notifManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notifManager.canUseFullScreenIntent()
+        } else {
+            true
+        }
+    }
+
     fun scheduleAlarm(
         context: Context,
         alarm: AlarmEntity,
