@@ -14,13 +14,18 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -63,11 +68,29 @@ class MainActivity : ComponentActivity() {
             val vm: AlarmViewModel = viewModel(factory = factory)
             val settings by vm.settings.collectAsStateWithLifecycle()
             val isLightMode by vm.isLightMode.collectAsStateWithLifecycle()
+            val themeSnapGeneration by vm.themeSnapGeneration.collectAsStateWithLifecycle()
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner, vm) {
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_START -> vm.onAppForegroundChanged(true)
+                        Lifecycle.Event.ON_STOP -> vm.onAppForegroundChanged(false)
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
             val view = LocalView.current
-            LaunchedEffect(isLightMode) {
-                val midpointDelayMs = (settings.themeTransitionDurationMs / 2L).coerceAtLeast(0L)
-                if (midpointDelayMs > 0L) {
-                    kotlinx.coroutines.delay(midpointDelayMs)
+            val lastBarSnapGen = remember { mutableIntStateOf(themeSnapGeneration) }
+            LaunchedEffect(isLightMode, themeSnapGeneration) {
+                val shouldSnapBars = lastBarSnapGen.intValue != themeSnapGeneration
+                lastBarSnapGen.intValue = themeSnapGeneration
+                if (!shouldSnapBars) {
+                    val midpointDelayMs = (settings.themeTransitionDurationMs / 2L).coerceAtLeast(0L)
+                    if (midpointDelayMs > 0L) {
+                        kotlinx.coroutines.delay(midpointDelayMs)
+                    }
                 }
                 val controller = WindowInsetsControllerCompat(window, view)
                 controller.isAppearanceLightStatusBars = isLightMode
@@ -76,7 +99,8 @@ class MainActivity : ComponentActivity() {
             AmoledAlarmTheme(
                 foregroundColorHex = settings.primaryTextColorHex,
                 isLightMode = isLightMode,
-                transitionDurationMs = settings.themeTransitionDurationMs
+                transitionDurationMs = settings.themeTransitionDurationMs,
+                snapKey = themeSnapGeneration
             ) {
                 AlarmAppNavHost(viewModel = vm)
             }

@@ -134,11 +134,14 @@ class AlarmViewModel(
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
-    // Temporary light mode (auto-reverts to dark mode after 10 minutes)
+    // Temporary light mode (auto-reverts to dark mode after configured duration)
     private var lightModeCountdownJob: Job? = null
     private var lightModeEndsAtElapsedMs: Long? = null
+    private var isAppInForeground: Boolean = true
     private val _lightModeRemainingSeconds = MutableStateFlow(0)
     val lightModeRemainingSeconds: StateFlow<Int> = _lightModeRemainingSeconds.asStateFlow()
+    private val _themeSnapGeneration = MutableStateFlow(0)
+    val themeSnapGeneration: StateFlow<Int> = _themeSnapGeneration.asStateFlow()
     val isLightMode: StateFlow<Boolean> = _lightModeRemainingSeconds
         .map { it > 0 }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -158,12 +161,32 @@ class AlarmViewModel(
         _nowMillis.value = System.currentTimeMillis()
     }
 
+    fun onAppForegroundChanged(inForeground: Boolean) {
+        isAppInForeground = inForeground
+        if (inForeground) {
+            val endsAt = lightModeEndsAtElapsedMs ?: return
+            val remainingMs = endsAt - SystemClock.elapsedRealtime()
+            if (remainingMs <= 0L) {
+                expireLightMode(snapImmediately = true)
+            } else {
+                _lightModeRemainingSeconds.value = ((remainingMs + 999L) / 1000L).toInt()
+            }
+        }
+    }
+
+    private fun expireLightMode(snapImmediately: Boolean) {
+        lightModeCountdownJob?.cancel()
+        lightModeCountdownJob = null
+        lightModeEndsAtElapsedMs = null
+        if (snapImmediately) {
+            _themeSnapGeneration.value += 1
+        }
+        _lightModeRemainingSeconds.value = 0
+    }
+
     fun toggleLightMode() {
         if (lightModeEndsAtElapsedMs != null) {
-            lightModeCountdownJob?.cancel()
-            lightModeCountdownJob = null
-            lightModeEndsAtElapsedMs = null
-            _lightModeRemainingSeconds.value = 0
+            expireLightMode(snapImmediately = false)
         } else {
             val durationSeconds = settings.value.lightModeDurationMinutes.coerceIn(1, 60) * 60
             val endsAt = SystemClock.elapsedRealtime() + durationSeconds * 1000L
@@ -174,8 +197,7 @@ class AlarmViewModel(
                 while (isActive) {
                     val remainingMs = endsAt - SystemClock.elapsedRealtime()
                     if (remainingMs <= 0L) {
-                        lightModeEndsAtElapsedMs = null
-                        _lightModeRemainingSeconds.value = 0
+                        expireLightMode(snapImmediately = !isAppInForeground)
                         break
                     }
                     _lightModeRemainingSeconds.value = ((remainingMs + 999L) / 1000L).toInt()
