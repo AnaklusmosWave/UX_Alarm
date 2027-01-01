@@ -142,9 +142,8 @@ class AlarmViewModel(
     val lightModeRemainingSeconds: StateFlow<Int> = _lightModeRemainingSeconds.asStateFlow()
     private val _themeSnapGeneration = MutableStateFlow(0)
     val themeSnapGeneration: StateFlow<Int> = _themeSnapGeneration.asStateFlow()
-    val isLightMode: StateFlow<Boolean> = _lightModeRemainingSeconds
-        .map { it > 0 }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val _isLightMode = MutableStateFlow(false)
+    val isLightMode: StateFlow<Boolean> = _isLightMode.asStateFlow()
 
     init {
         refreshSystemRingtones()
@@ -182,6 +181,7 @@ class AlarmViewModel(
             _themeSnapGeneration.value += 1
         }
         _lightModeRemainingSeconds.value = 0
+        _isLightMode.value = false
     }
 
     fun toggleLightMode() {
@@ -192,6 +192,7 @@ class AlarmViewModel(
             val endsAt = SystemClock.elapsedRealtime() + durationSeconds * 1000L
             lightModeEndsAtElapsedMs = endsAt
             _lightModeRemainingSeconds.value = durationSeconds
+            _isLightMode.value = true
             lightModeCountdownJob?.cancel()
             lightModeCountdownJob = viewModelScope.launch {
                 while (isActive) {

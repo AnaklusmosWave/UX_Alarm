@@ -1,11 +1,13 @@
 package com.example
 
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -14,8 +16,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -23,11 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -50,6 +48,16 @@ private object AlarmRoutes {
 }
 
 class MainActivity : ComponentActivity() {
+
+    private val alarmViewModel: AlarmViewModel by viewModels {
+        val app = application as AlarmApplication
+        AlarmViewModel.Factory(
+            application = app,
+            repository = app.container.alarmRepository,
+            previewPlayer = app.container.previewPlayer
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -57,32 +65,19 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
 
-        val app = application as AlarmApplication
-        val factory = AlarmViewModel.Factory(
-            application = app,
-            repository = app.container.alarmRepository,
-            previewPlayer = app.container.previewPlayer
-        )
-
         setContent {
-            val vm: AlarmViewModel = viewModel(factory = factory)
+            val vm = alarmViewModel
             val settings by vm.settings.collectAsStateWithLifecycle()
-            val isLightMode by vm.isLightMode.collectAsStateWithLifecycle()
-            val themeSnapGeneration by vm.themeSnapGeneration.collectAsStateWithLifecycle()
-            val lifecycleOwner = LocalLifecycleOwner.current
-            DisposableEffect(lifecycleOwner, vm) {
-                val observer = LifecycleEventObserver { _, event ->
-                    when (event) {
-                        Lifecycle.Event.ON_START -> vm.onAppForegroundChanged(true)
-                        Lifecycle.Event.ON_STOP -> vm.onAppForegroundChanged(false)
-                        else -> Unit
-                    }
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-            }
+            // Collect continuously (not paused in ON_STOP) so background expiry snaps Compose immediately
+            val isLightMode by vm.isLightMode.collectAsState()
+            val themeSnapGeneration by vm.themeSnapGeneration.collectAsState()
             val view = LocalView.current
             val lastBarSnapGen = remember { mutableIntStateOf(themeSnapGeneration) }
+            LaunchedEffect(isLightMode) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    setRecentsScreenshotEnabled(!isLightMode)
+                }
+            }
             LaunchedEffect(isLightMode, themeSnapGeneration) {
                 val shouldSnapBars = lastBarSnapGen.intValue != themeSnapGeneration
                 lastBarSnapGen.intValue = themeSnapGeneration
@@ -106,6 +101,24 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        alarmViewModel.onAppForegroundChanged(true)
+        if (!alarmViewModel.isLightMode.value) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                setRecentsScreenshotEnabled(true)
+            }
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            controller.isAppearanceLightStatusBars = false
+            controller.isAppearanceLightNavigationBars = false
+        }
+        super.onStart()
+    }
+
+    override fun onStop() {
+        alarmViewModel.onAppForegroundChanged(false)
+        super.onStop()
+    }
 }
 
 @Composable
@@ -121,8 +134,8 @@ private fun AlarmAppNavHost(viewModel: AlarmViewModel) {
     val systemRingtones by viewModel.systemRingtones.collectAsStateWithLifecycle()
     val previewingUri by viewModel.previewingUri.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedIds.collectAsStateWithLifecycle()
-    val isLightMode by viewModel.isLightMode.collectAsStateWithLifecycle()
-    val lightModeRemainingSeconds by viewModel.lightModeRemainingSeconds.collectAsStateWithLifecycle()
+    val isLightMode by viewModel.isLightMode.collectAsState()
+    val lightModeRemainingSeconds by viewModel.lightModeRemainingSeconds.collectAsState()
 
     val focusManager = LocalFocusManager.current
     val snackbarScope = rememberCoroutineScope()
