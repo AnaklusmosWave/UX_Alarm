@@ -16,6 +16,7 @@ import com.example.data.AlarmSettings
 
 object AlarmNotificationChannels {
     const val CHANNEL_RINGING = "alarm_ringing_channel"
+    const val CHANNEL_RINGING_QUIET = "alarm_ringing_quiet_channel"
     const val CHANNEL_UPCOMING = "alarm_upcoming_channel"
     const val NOTIF_ID_RINGING = 9001
     const val NOTIF_ID_UPCOMING = 9002
@@ -34,6 +35,17 @@ object AlarmNotificationChannels {
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
                 setBypassDnd(true)
             }
+            val quietRingChannel = NotificationChannel(
+                CHANNEL_RINGING_QUIET,
+                context.getString(R.string.notif_channel_alarm_quiet),
+                NotificationManager.IMPORTANCE_MIN
+            ).apply {
+                description = context.getString(R.string.notif_channel_alarm_quiet_desc)
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+                lockscreenVisibility = NotificationCompat.VISIBILITY_SECRET
+            }
             val upcomingChannel = NotificationChannel(
                 CHANNEL_UPCOMING,
                 context.getString(R.string.notif_channel_upcoming),
@@ -43,6 +55,7 @@ object AlarmNotificationChannels {
                 setShowBadge(false)
             }
             manager.createNotificationChannel(ringChannel)
+            manager.createNotificationChannel(quietRingChannel)
             manager.createNotificationChannel(upcomingChannel)
         }
     }

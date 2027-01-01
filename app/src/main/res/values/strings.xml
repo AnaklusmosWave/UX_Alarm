@@ -140,6 +140,8 @@
 
     <string name="notif_channel_alarm">鬧鐘響鈴</string>
     <string name="notif_channel_alarm_desc">鬧鐘響起時的全螢幕與音效通知</string>
+    <string name="notif_channel_alarm_quiet">鬧鐘背景服務</string>
+    <string name="notif_channel_alarm_quiet_desc">響鈴畫面主動跳出時使用的靜音前景服務</string>
     <string name="notif_channel_upcoming">即將響鈴提醒</string>
     <string name="notif_channel_upcoming_desc">顯示下一個即將響鈴的鬧鐘</string>
     <string name="notif_action_dismiss">關閉</string>

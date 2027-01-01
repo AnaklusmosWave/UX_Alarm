@@ -19,6 +19,17 @@ android {
     versionCode = 1
     versionName = "1.0"
 
+    val nightlyRunNumber = System.getenv("NIGHTLY_BUILD_NUMBER")
+      ?.trim()
+      ?.filter { it.isDigit() }
+      ?.takeIf { it.isNotEmpty() }
+    val appVersionLabel = if (nightlyRunNumber != null) {
+      "nightly-b$nightlyRunNumber"
+    } else {
+      "local-dev"
+    }
+    buildConfigField("String", "APP_VERSION_LABEL", "\"$appVersionLabel\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

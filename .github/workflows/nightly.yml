@@ -264,6 +264,7 @@ jobs:
         env:
           BUILD_MODE: ${{ steps.signing.outputs.build_mode }}
           RUN_NUMBER: ${{ github.run_number }}
+          NIGHTLY_BUILD_NUMBER: ${{ github.run_number }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |

@@ -265,34 +265,53 @@ class AlarmRingService : Service() {
             )
         }
 
-        val dismissPending = PendingIntent.getService(
-            this,
-            1001,
-            Intent(this, AlarmRingService::class.java).apply { action = ACTION_DISMISS },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val builder = NotificationCompat.Builder(this, AlarmNotificationChannels.CHANNEL_RINGING)
-            .setSmallIcon(R.drawable.ic_notif_alarm)
-            .setContentTitle(title)
-            .setContentText(content)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setFullScreenIntent(fullScreenPending, true)
-            .setContentIntent(fullScreenPending)
-            .addAction(0, getString(R.string.notif_action_dismiss), dismissPending)
-
-        if (canSnooze) {
-            val snoozePending = PendingIntent.getService(
+        val useQuietNotification = AlarmScheduler.canDrawOverlays(this)
+        val builder = if (useQuietNotification) {
+            NotificationCompat.Builder(this, AlarmNotificationChannels.CHANNEL_RINGING_QUIET)
+                .setSmallIcon(R.drawable.ic_notif_alarm)
+                .setContentTitle(title)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setSilent(true)
+                .setBadgeIconType(NotificationCompat.BADGE_ICON_NONE)
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                .setContentIntent(fullScreenPending)
+        } else {
+            val dismissPending = PendingIntent.getService(
                 this,
-                1002,
-                Intent(this, AlarmRingService::class.java).apply { action = ACTION_SNOOZE },
+                1001,
+                Intent(this, AlarmRingService::class.java).apply { action = ACTION_DISMISS },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(0, getString(R.string.ring_snooze_button, snoozeMinutes), snoozePending)
+            NotificationCompat.Builder(this, AlarmNotificationChannels.CHANNEL_RINGING)
+                .setSmallIcon(R.drawable.ic_notif_alarm)
+                .setContentTitle(title)
+                .setContentText(content)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setFullScreenIntent(fullScreenPending, true)
+                .setContentIntent(fullScreenPending)
+                .addAction(0, getString(R.string.notif_action_dismiss), dismissPending)
+                .also { notifBuilder ->
+                    if (canSnooze) {
+                        val snoozePending = PendingIntent.getService(
+                            this,
+                            1002,
+                            Intent(this, AlarmRingService::class.java).apply { action = ACTION_SNOOZE },
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                        notifBuilder.addAction(
+                            0,
+                            getString(R.string.ring_snooze_button, snoozeMinutes),
+                            snoozePending
+                        )
+                    }
+                }
         }
 
         val notification = builder.build()
