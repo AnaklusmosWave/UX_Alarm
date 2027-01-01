@@ -129,6 +129,11 @@
     <string name="settings_open_system_settings">前往開啟</string>
     <string name="settings_preview_ring_screen">預覽響鈴畫面</string>
     <string name="settings_preview_ring_desc">立即測試全螢幕響鈴介面、鈴聲漸強與震動效果</string>
+    <string name="settings_version_header">v%1$s (%2$d) · %3$s · %4$s</string>
+    <string name="settings_version_local_build">本機預覽建置</string>
+    <string name="settings_version_commit_prefix">Commit %1$s</string>
+    <string name="settings_version_build_time">建置時間：%1$s</string>
+    <string name="settings_version_package">套件：%1$s</string>
 
     <string name="ring_dismiss_slide">滑動關閉鬧鐘</string>
     <string name="ring_flip_to_dismiss_hint">或將手機翻面朝下關閉</string>

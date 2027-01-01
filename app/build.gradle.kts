@@ -19,6 +19,14 @@ android {
     versionCode = 1
     versionName = "1.0"
 
+    fun sanitizeBuildConfigValue(raw: String?): String = raw
+      ?.trim()
+      ?.replace("\\", "")
+      ?.replace("\"", "")
+      ?.replace("\n", "")
+      ?.replace("\r", "")
+      ?: ""
+
     val nightlyRunNumber = System.getenv("NIGHTLY_BUILD_NUMBER")
       ?.trim()
       ?.filter { it.isDigit() }
@@ -28,7 +36,14 @@ android {
     } else {
       "local-dev"
     }
+    val buildCommitSha = sanitizeBuildConfigValue(System.getenv("BUILD_COMMIT_SHA")).take(7)
+    val buildBranch = sanitizeBuildConfigValue(System.getenv("BUILD_BRANCH"))
+    val buildTimeTaipei = sanitizeBuildConfigValue(System.getenv("BUILD_TIME_TAIPEI"))
+
     buildConfigField("String", "APP_VERSION_LABEL", "\"$appVersionLabel\"")
+    buildConfigField("String", "BUILD_COMMIT_SHA", "\"$buildCommitSha\"")
+    buildConfigField("String", "BUILD_BRANCH", "\"$buildBranch\"")
+    buildConfigField("String", "BUILD_TIME_TAIPEI", "\"$buildTimeTaipei\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

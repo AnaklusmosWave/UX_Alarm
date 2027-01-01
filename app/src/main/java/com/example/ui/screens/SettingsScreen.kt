@@ -964,17 +964,66 @@ fun SettingsScreen(
                     }
                 }
 
-                Text(
-                    text = BuildConfig.APP_VERSION_LABEL,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = TextMuted,
+                val sourceDetails = buildList {
+                    if (BuildConfig.BUILD_COMMIT_SHA.isNotBlank()) {
+                        add(stringResource(R.string.settings_version_commit_prefix, BuildConfig.BUILD_COMMIT_SHA))
+                    }
+                    if (BuildConfig.BUILD_BRANCH.isNotBlank()) {
+                        add(BuildConfig.BUILD_BRANCH)
+                    }
+                }.joinToString(" · ").ifEmpty {
+                    stringResource(R.string.settings_version_local_build)
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .padding(top = 8.dp, bottom = 18.dp)
                         .testTag("settings_version_label")
-                )
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.settings_version_header,
+                            BuildConfig.VERSION_NAME,
+                            BuildConfig.VERSION_CODE,
+                            BuildConfig.APP_VERSION_LABEL,
+                            BuildConfig.BUILD_TYPE
+                        ),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = sourceDetails,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TextMuted
+                    )
+                    if (BuildConfig.BUILD_TIME_TAIPEI.isNotBlank()) {
+                        Text(
+                            text = stringResource(
+                                R.string.settings_version_build_time,
+                                BuildConfig.BUILD_TIME_TAIPEI
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = TextMuted
+                        )
+                    }
+                    Text(
+                        text = stringResource(
+                            R.string.settings_version_package,
+                            BuildConfig.APPLICATION_ID
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextMuted.copy(alpha = 0.85f)
+                    )
+                }
             }
         }
     }
